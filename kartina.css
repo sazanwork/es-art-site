@@ -1,0 +1,10 @@
+*{box-sizing:border-box;min-width:0}html{-webkit-text-size-adjust:100%}img{display:block;max-width:100%}a{color:inherit}h1,h2,p,figure{margin:0}:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+body{margin:0;overflow-x:clip;font-variant-numeric:lining-nums;font:500 19px/1.5 'Ysabeau Office',Candara,system-ui,sans-serif;background:color-mix(in oklab,var(--k) 46%,#170b12);color:#fff}
+h1,h2,b{font-family:'Cormorant Garamond','Oranienbaum','Playfair Display',Georgia,serif;font-style:italic;font-weight:400;letter-spacing:-.012em;text-wrap:balance}h1,h2{font-weight:360}
+header{display:flex;justify-content:space-between;align-items:center;padding:8px clamp(18px,3.4vw,56px)}header a{display:flex;align-items:center;min-height:48px;font-weight:600;text-underline-offset:6px}.es{display:inline-block;width:74px;aspect-ratio:250/140;background:currentColor;-webkit-mask:url(img/es.svg) center/contain no-repeat;mask:url(img/es.svg) center/contain no-repeat}
+main{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(280px,1fr);gap:clamp(24px,4vw,64px);align-items:center;padding:clamp(8px,2vw,30px) clamp(18px,3.4vw,56px) clamp(40px,5vw,80px)}
+figure img{width:min(100%,calc((100vh - 120px)*var(--a)));height:auto;margin:auto;box-shadow:0 24px 60px #0006}
+h1{font-size:clamp(46px,5.4vw,96px);line-height:.92}.about p{margin-top:14px;max-width:36ch}
+nav{padding:clamp(30px,4vw,60px) clamp(18px,3.4vw,56px) 60px;background:#170b1266}h2{font-size:clamp(32px,3.4vw,56px);line-height:1}
+ul{list-style:none;margin:26px 0 0;padding:0;display:flex;gap:clamp(12px,1.8vw,28px)}li{flex:var(--a) 1 0}li a{text-decoration:none}li img{width:100%;height:auto;background:var(--k)}b{display:block;margin-top:10px;font-size:clamp(20px,1.7vw,28px);line-height:1.1}
+@media(max-width:760px){main{grid-template-columns:minmax(0,1fr);padding-inline:0}figure img{width:100%;box-shadow:none}.about{padding-inline:18px}ul{flex-wrap:wrap}li{flex-basis:calc(var(--a)*110px)}}
