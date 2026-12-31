@@ -319,5 +319,9 @@ html:not(.js) .lit,.calm .lit i:not(.sun){animation:none!important}
 @keyframes sway{from{translate:0 calc(var(--sw,1)*-.7svh)}to{translate:0 calc(var(--sw,1)*.7svh)}}
 @media(max-width:760px){#fire{--u:.66svh;--tt:17svh}#fire .intro h2{font-size:min(39vw,35*var(--u))}#fire .intro{top:calc(28*var(--u))}#fire b{font-size:22px;margin-top:8px}}
 #fire .pin{background:none}
+/* когда панель Safari сворачивается, экран выше: залы тянутся до самого низа */
+@supports (height:100lvh){.lit{height:100lvh;margin-bottom:-100lvh}.js #fire .pin,.js #air .pin{height:100lvh}.js #air .sign,.js #air #fly{margin-bottom:calc(100lvh - 100svh)}}
+/* на узком экране узор бликов крупнее, чтобы не повторялся плиткой */
+@media(max-width:760px){.lw.a{--T:1100px}.lw.b{background-size:1500px 1500px}}
 
 #zg{display:none!important}
