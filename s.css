@@ -302,17 +302,22 @@ html:not(.js) .lit,.calm .lit i:not(.sun){animation:none!important}
 .who.has-photo{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}.mom img{display:block;width:100%;height:auto;border-radius:4px}.mom-work{margin:clamp(40px,6vw,90px) auto 0;width:min(760px,100% - 2 * var(--pad))}
 .who p+p{margin-top:14px}.ask a{color:inherit;display:inline-block;min-height:44px;line-height:44px;text-decoration:underline;text-underline-offset:5px}#end>.ask{grid-column:1/-1;font-size:clamp(20px,1.7vw,26px)}
 @media(max-width:760px){.who.has-photo{grid-template-columns:minmax(0,1fr)}}
-/* пороги: вместо полосы мазков короткий мягкий переход цвета */
-.gate{height:clamp(48px,9svh,96px)}.gate canvas{display:none}
-/* вода: спокойный фон, картины парами и с отражением */
-#water .wake{opacity:.22}
-.js:not(.calm) .w-it .cap{animation:none}
-@media(min-width:761px){#flow{align-items:start;row-gap:clamp(70px,11svh,130px)}#flow .w-it:nth-child(even){margin-top:clamp(40px,12svh,140px)}#flow .w-it a{width:100%}}
-.w-it img{-webkit-box-reflect:below 3px linear-gradient(#0000 82%,#0004)}.w-it .cap{margin-top:clamp(44px,7svh,72px)}
-/* земля: ровная тёплая стена без зерна, подписи заметнее */
-#earth{background:radial-gradient(ellipse 90% 40% at 20% 8%,#f0dcb6,#0000 70%),radial-gradient(ellipse 80% 40% at 85% 75%,#e3c495,#0000 70%),#d3b183}
-.pc figcaption{color:#2a170a}.pc figcaption b{opacity:.75}
-#water .lw.a{opacity:.16}.js:not(.calm) #water .water-on .lw.b,.js:not(.calm) #water.water-on .lw.b,#water .lw.b{animation:none;opacity:.12}
 .has-photo #sig{width:170px;margin-top:28px}
+
+/* огонь: прежняя лента из шёлка на ярком пламени */
+#fire{--u:.86svh;--tt:10svh;background:linear-gradient(#ffa152,#ff8f45 45%,#f66a35);color:#ffe3c2}
+#fire .hearth,#fire .embers,#fire li a::before{display:none}
+#fire .intro{position:absolute;left:var(--pad);top:calc(25*var(--u))}
+#fire .intro h2{font-size:calc(35*var(--u));line-height:.9;letter-spacing:-.03em;margin-left:-.04em}
+#fire li img{width:100%;height:calc(56*var(--u));background:var(--k);box-shadow:0 6px 18px #3a000a80}
+#fire b{display:block;text-shadow:0 0 3px #8e0b14,0 0 7px #8e0b14,0 1px 12px #8e0b14;margin-top:calc(1.4*var(--u));font:italic 400 calc(4.6*var(--u))/1 var(--fh);white-space:nowrap}
+.cloth{position:absolute;max-width:none;pointer-events:none;user-select:none;-webkit-user-drag:none}
+.cloth.main{left:calc(-8*var(--u));top:calc(2*var(--u));width:calc((var(--L) + 14)*var(--u));height:calc(96*var(--u))}
+.cloth.back{left:0;top:calc(var(--tt) + 2*var(--u));width:calc(380*var(--u));height:calc(96*var(--u));opacity:.92}
+.js:not(.calm) .fire-on .cloth.main{animation:sway 8s ease-in-out infinite alternate}
+.js:not(.calm) .fire-on .cloth.back{animation:sway 11s ease-in-out -4s infinite alternate;--sw:2.1}
+@keyframes sway{from{translate:0 calc(var(--sw,1)*-.7svh)}to{translate:0 calc(var(--sw,1)*.7svh)}}
+@media(max-width:760px){#fire{--u:.66svh;--tt:17svh}#fire .intro h2{font-size:min(39vw,35*var(--u))}#fire .intro{top:calc(28*var(--u))}#fire b{font-size:22px;margin-top:8px}}
+#fire .pin{background:none}
 
 #zg{display:none!important}

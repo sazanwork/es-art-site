@@ -185,7 +185,7 @@ const Paint = (() => {
     ['.panel:nth-child(5)', { sat: 1.6, seg: [7, 5, 6, 6], go: { l: [-.35, -1.7, .05, 1.15], t: [-.5, -1.9, .05, 1.2], r: [-.4, -1.8, .05, 1], b: [-.5, -1.8, .05, 1.2] } }],
     // План: у каждой двери краски её стихии
     ['#plan', { kind: 'swirl', n: 18, w: .13, len: 1.25, pic: '.map', gap: 110, quad: [['#ffb45e', '#ff9f4d'], ['#e3e8ff', '#fff8dc'], ['#a5dccb', '#cdeedd'], ['#cfe27c', '#b7d565']] }],
-    ['#fire', { kind: 'flame', n: 26, w: .13, gap: 120, host: '.pin', colors: ['#e8531f', '#b3200f', '#ff9a3c', '#8a1a0b', '#f46a26'] }],
+    ['#fire', { kind: 'flame', n: 34, w: .15, gap: 60, host: '.pin', colors: ['#ffb43c', '#ff6f2e', '#ffd070', '#f4481f', '#ffa06a'] }],
     // Земля: ничего не рисуется само, кисть кладёт земляные краски на глиняную стену под картинами
     ['#earth', { kind: 'swirl', n: 0, live: false, host: '.lit', evt: '#earth', colors: ['#6b4223', '#a8743a', '#5b6b3a', '#e0c590', '#8a3b22'] }],
     ['#who', { kind: 'swirl', n: 13, w: .14, pic: '#sig', colors: ['#9a2f76', '#5c1245', '#b0406a', '#6a2a86'] }],

@@ -45,7 +45,11 @@ if (js) {
     const lift = () => { busy = 0; ps.forEach((p, i) => { const n = ps[i + 1]; if (!n) return; const t = +clamp(1 - n.getBoundingClientRect().top / innerHeight).toFixed(3); if (t !== was[i]) { was[i] = t; p.style.transform = t ? `translate3d(0,${-18 * t}%,0)` : ''; } }); };
     addEventListener('scroll', () => { if (!busy) { busy = 1; requestAnimationFrame(lift); } }, { passive: true }); addEventListener('resize', lift); lift(); }
   seen($('#fire'), v => $('#fire').classList.toggle('fire-on', v), '10% 0px');
-  drive($('#fire'), () => [[$('.track'), [{ transform: 'translateX(0)' }, { transform: `translateX(${$('.pin', $('#fire')).clientWidth - $('.track').offsetWidth}px)` }]]]);
+  drive($('#fire'), () => [[$('.track'), [{ transform: 'translateX(0)' }, { transform: `translateX(${$('.pin', $('#fire')).clientWidth - $('.track').offsetWidth}px)` }]], [$('.cloth.back'), [{ transform: 'translateX(0)' }, { transform: `translateX(${$('.pin', $('#fire')).clientWidth - $('.cloth.back').offsetWidth}px)` }]]]);
+  // на телефоне «Огонь» листается и пальцем вбок: движение по горизонтали прокручивает страницу
+  { let x0, y0, side; const pin = $('.pin', $('#fire'));
+    pin.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; side = null; }, { passive: true });
+    pin.addEventListener('touchmove', e => { const x = e.touches[0].clientX, y = e.touches[0].clientY; side ??= Math.abs(x - x0) > Math.abs(y - y0); if (side) { scrollBy({ top: (x0 - x) / 1.5, behavior: 'instant' }); x0 = x; } }, { passive: true }); }
 
   // Воздух: пролетаем сквозь картину. В ней раскрывается проём (арка моста, небо, ладони), за ним уже стоит следующая.
   // Ближняя картина растёт и проходит мимо, дальняя едва приближается. Проёмы вырезаны заранее, работает только сдвиг, масштаб и прозрачность
@@ -168,7 +172,7 @@ if (location.hash.length > 1) document.getElementById(location.hash.slice(1))?.s
 
 // Верхняя строка берёт цвета того, что под ней
 {
-  const bar = $('#bar'), marks = $$('[data-ink]'), GROUND = { plan: '#ffd45c', fire: '#2a0710', air: '#2b1826', water: '#0a3a45' }; let was = '', under = null, shade = 0;
+  const bar = $('#bar'), marks = $$('[data-ink]'), GROUND = { plan: '#ffd45c', fire: '#ffa152', air: '#2b1826', water: '#0a3a45' }; let was = '', under = null, shade = 0;
   // Пока раздел стоит на месте, строка прозрачна. Когда его содержимое проезжает под ней, она получает цвет раздела
   const veil = () => { if (!under) return; const r = under.getBoundingClientRect(), H = innerHeight, gone = under.id === 'fire' || under.id === 'air' ? H - r.bottom : -r.top, v = under.dataset.bg ? 1 : +clamp((gone / H - .02) / .06).toFixed(2); if (v !== shade) bar.style.setProperty('--v', shade = v); if (innerWidth === wide) spot = [under, -r.top / Math.max(1, r.height - innerHeight)]; };
   // повернули телефон: остаёмся у той же картины
