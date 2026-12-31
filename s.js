@@ -3,9 +3,6 @@ const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [..
 const root = document.documentElement, js = root.classList.contains('js'), calm = root.classList.contains('calm'), moving = js && !calm, W = Object.fromEntries(WORKS.map(w => [w.id, w]));
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const seen = (el, fn, rootMargin = '0px') => new IntersectionObserver(es => fn(es.at(-1).isIntersecting), { rootMargin }).observe(el);
-// Картина, которая ещё едет, стоит на своём подмалёвке (цвета самой картины); когда пришла, проявляется из мягкого фокуса, один раз
-if (moving) addEventListener('load', e => { const i = e.target; if (i.tagName !== 'IMG' || !i.matches('a[data-work]>img,.map>img,.cloth')) return; const r = i.getBoundingClientRect(); if (r.width && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth) { i.classList.add('lqin'); setTimeout(() => i.classList.remove('lqin'), 760); } }, true);
-
 // Раздел, пока он закреплён, проигрывает анимации своих слоёв от 0 до 1.
 // Слои создаются рядом с экраном и убираются вдали, чтобы не держать память.
 const native = 'ViewTimeline' in window && CSS.supports('animation-timeline: view()') && CSS.supports('animation-range: contain 0% contain 100%');
@@ -48,11 +45,12 @@ if (js) {
     const lift = () => { busy = 0; ps.forEach((p, i) => { const n = ps[i + 1]; if (!n) return; const t = +clamp(1 - n.getBoundingClientRect().top / innerHeight).toFixed(3); if (t !== was[i]) { was[i] = t; p.style.transform = t ? `translate3d(0,${-18 * t}%,0)` : ''; } }); };
     addEventListener('scroll', () => { if (!busy) { busy = 1; requestAnimationFrame(lift); } }, { passive: true }); addEventListener('resize', lift); lift(); }
   seen($('#fire'), v => $('#fire').classList.toggle('fire-on', v), '10% 0px');
-  drive($('#fire'), () => [[$('.track'), [{ transform: 'translateX(0)' }, { transform: `translateX(${$('.pin').clientWidth - $('.track').offsetWidth}px)` }]], [$('.cloth.back'), [{ transform: 'translateX(0)' }, { transform: `translateX(${$('.pin').clientWidth - $('.cloth.back').offsetWidth}px)` }]]]);
+  drive($('#fire'), () => [[$('.track'), [{ transform: 'translateX(0)' }, { transform: `translateX(${$('.pin', $('#fire')).clientWidth - $('.track').offsetWidth}px)` }]]]);
 
   // Воздух: пролетаем сквозь картину. В ней раскрывается проём (арка моста, небо, ладони), за ним уже стоит следующая.
   // Ближняя картина растёт и проходит мимо, дальняя едва приближается. Проёмы вырезаны заранее, работает только сдвиг, масштаб и прозрачность
-  const PAN = { utro: [.82, null] }; // куда смотрит камера в начале и в конце картины (доли высоты)
+  if ($('#air .layer')) {
+  const PAN = {}; // куда смотрит камера в начале и в конце картины (доли высоты)
   const air = $('#air'), sky = $('.sky'), layers = $$('.layer'), signs = $$('.sign'), N = layers.length, U = N - 1 + .3, REST = 1.06;
   const key = (pts, prop) => { const o = pts.map(([t, v]) => ({ offset: clamp(t / U), [prop]: v })); if (o[0].offset > 0) o.unshift({ ...o[0], offset: 0 }); if (o.at(-1).offset < 1) o.push({ ...o.at(-1), offset: 1 }); return o; };
   const place = l => { // как картина лежит на экране и где в ней проём
@@ -66,7 +64,7 @@ if (js) {
     // картины, до которых ещё не долетели или которые уже прошли, стоят за краем экрана и не рисуются
     layers.forEach((l, i) => {
       const g = place(l), s0 = i ? REST : 1, T = [], far = 'translate(-101%,0px) scale(1)';
-      if (!l.mv) { const mv = document.createElement('div'); mv.className = 'mv'; mv.append(...l.childNodes); l.append(mv); l.mv = mv; } // внутри слоя картина может плыть вверх и вниз, слой остаётся на месте
+      if (!l.mv) { const mv = document.createElement('div'); mv.className = 'mv'; mv.append(...l.childNodes); l.append(mv); l.mv = mv; window.LD?.prepare(mv); } // внутри слоя картина может плыть вверх и вниз, слой остаётся на месте
       $$('img', l).forEach(m => {
         if (!m.dataset.b) { m.style.cssText = `position:absolute;left:${-g.ox}px;top:${-g.oy}px;width:${g.iw}px;height:${g.ih}px`; return; }
         const [x, y, w, h] = m.dataset.b.split(',').map(Number); m.style.cssText = `left:${x * g.iw - g.ox}px;top:${y * g.ih - g.oy}px;width:${w * g.iw}px;height:${h * g.ih}px`;
@@ -88,10 +86,22 @@ if (js) {
       out.push([l, key(T, 'transform')]);
     });
     signs.forEach((s, i) => { const O = []; if (i) O.push([i - .1, 0], [i - .02, 1]); O.push([i + .08, 1]); if (i < N - 1) O.push([i + .2, 0]); out.push([s, key(O, 'opacity')]); });
+    requestAnimationFrame(reveal);
     return out;
   });
+  // Картина зала «Воздух» загружается, когда впервые становится видна: первая вместе с залом, следующие, когда в предыдущей открывается проём.
+  // Если человек уже полетел дальше, загрузка мягко заканчивается, чтобы не закрывать проём
+  const reveal = () => {
+    const r = air.getBoundingClientRect(); if (!window.LD || r.top > innerHeight * .96 || r.bottom < 0) return;
+    const t = clamp((scrollY - air.offsetTop) / Math.max(1, air.offsetHeight - innerHeight)) * U; // не at(): он появляется только после этой функции
+    layers.forEach((l, i) => {
+      if (!l.mv) return;
+      const from = i ? i - 1 + (calm ? .55 : .1) : -1, last = i === N - 1, gone = last ? Infinity : i + (calm ? .9 : .15);
+      if (t >= from && t <= gone) LD.start($('img', l.mv), l.mv, $$('img', l.mv)); else if (t > gone) LD.finish(l.mv);
+    });
+  };
   let cur = -1, close = false;
-  const mark = () => { const t = at() * U, i = clamp(Math.round(t), 0, N - 1); layers.forEach((l, k) => { const off = !calm && (t > k + .3 || t < k - .9); if (l.off !== off) { l.off = off; l.classList.toggle('open', off); } }); if (i === cur) return; cur = i; signs.forEach((s, k) => s.classList.toggle('cur', k === i)); $('#fly span').textContent = i === N - 1 ? 'Дальше, к воде' : 'Лететь дальше'; if (close) load(i + 2); };
+  const mark = () => { const t = at() * U, i = clamp(Math.round(t), 0, N - 1); layers.forEach((l, k) => { const off = !calm && (t > k + .3 || t < k - .9); if (l.off !== off) { l.off = off; l.classList.toggle('open', off); } }); reveal(); if (i === cur) return; cur = i; signs.forEach((s, k) => s.classList.toggle('cur', k === i)); $('#fly span').textContent = i === N - 1 ? 'Дальше, к воде' : 'Лететь дальше'; if (close) load(i + 2); };
   const load = n => layers.slice(0, n + 1).forEach(l => {
     const ms = $$('img[data-src]', l); if (!ms.length) return; ms.forEach(m => { if (m.dataset.srcset) m.srcset = m.dataset.srcset; m.src = m.dataset.src; delete m.dataset.src; });
     if ($('.base', l)) Promise.all($$('.shell,.plug', l).map(m => m.decode())).then(() => l.classList.add('whole'), () => {});
@@ -100,16 +110,41 @@ if (js) {
   seen(air, v => { close = v; if (v) { load(clamp(Math.round(at() * U), 0, N - 1) + 1); } }, '100% 0px'); // картины этого зала грузим, когда он уже рядом
   sky.onclick = () => openWork(HALLS.air[cur], HALLS.air);
   $('#fly').onclick = () => glide(cur === N - 1 ? $('#water').offsetTop : air.offsetTop + (cur + 1) / U * (air.offsetHeight - innerHeight), cur === N - 1 ? 900 : 2100);
+  }
 
-  // Земля: картины прорастают снизу по очереди, листья падают, пока зал на экране
-  { const earth = $('#earth'); seen(earth, v => earth.classList.toggle('earth-on', v), '10% 0px');
-    if (moving) { let n = 0; const io = new IntersectionObserver(es => { n = 0; es.filter(e => e.isIntersecting).sort((a, b) => a.boundingClientRect.left - b.boundingClientRect.left).forEach(e => { const a = e.target; io.unobserve(a); a.classList.add('in'); a.animate([{ opacity: 0, transform: 'translateY(7svh) scale(.94) rotate(-.8deg)' }, { opacity: 1, transform: 'none' }], { duration: 900, delay: n++ * 110, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'backwards' }); }); }, { rootMargin: '0px 0px -7% 0px' }); $$('.wall a').forEach(a => io.observe(a)); } }
+  // Вода и Земля: свет на стене движется, только пока зал на экране
+  for (const k of ['water', 'earth']) { const sec = $('#' + k); seen(sec, v => sec.classList.toggle(k + '-on', v), '10% 0px'); }
+// Вода отзывается на движение: за курсором (пальцем) остаётся светлый след, который расходится и гаснет, а блики на стене на миг бегут быстрее, как будто воду повели рукой
+if (moving) {
+  const sec = $('#water'), lit = $('.lit', sec), c = document.createElement('canvas'), g = c.getContext('2d'), K = 3; c.className = 'wake'; c.setAttribute('aria-hidden', 'true'); lit.append(c);
+  let pts = [], raf = 0, rate = 1, want = 1, last = null, W0 = 0, H0 = 0;
+  const fit = () => { W0 = Math.ceil(lit.clientWidth / K); H0 = Math.ceil(lit.clientHeight / K); c.width = W0; c.height = H0; };
+  const drift = () => lit.getAnimations({ subtree: true }).filter(a => a.animationName === 'lw-a');
+  const frame = now => {
+    raf = 0; g.clearRect(0, 0, W0, H0); pts = pts.filter(p => now - p.t < 2200);
+    for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1], b = pts[i], age = (now - b.t) / 2200, e = 1 - age, w = 8 + 30 * age, ox = (b.y - a.y), oy = -(b.x - a.x), d = Math.hypot(ox, oy) || 1, nx = ox / d * w * .5, ny = oy / d * w * .5, ax = a.x / K, ay = a.y / K, bx = b.x / K, by = b.y / K;
+      g.lineCap = 'round';
+      for (const s of [-1, 1]) { g.lineWidth = w * .55; g.strokeStyle = `rgba(3,38,48,${.13 * e * e})`; g.beginPath(); g.moveTo(ax + nx * s, ay + ny * s); g.lineTo(bx + nx * s, by + ny * s); g.stroke(); }
+      for (const [k, al] of [[1, .06], [.62, .09], [.3, .14]]) { g.lineWidth = w * k; g.strokeStyle = `rgba(214,248,242,${al * e * e})`; g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.stroke(); }
+      g.lineWidth = Math.max(1, w * .08); g.strokeStyle = `rgba(255,255,255,${.5 * e * e * e})`; for (const s of [-.8, .8]) { g.beginPath(); g.moveTo(ax + nx * s, ay + ny * s); g.lineTo(bx + nx * s, by + ny * s); g.stroke(); }
+    }
+    rate += (want - rate) * .08; want += (1 - want) * .04; const an = drift(); if (an.length && Math.abs(rate - an[0].playbackRate) > .02) an.forEach(x => x.updatePlaybackRate(rate));
+    if (pts.length || Math.abs(rate - 1) > .03) raf = requestAnimationFrame(frame); else { an.forEach(x => x.updatePlaybackRate(1)); rate = want = 1; }
+  };
+  const move = e => {
+    if (!sec.classList.contains('water-on')) return; if (!W0) fit(); const r = lit.getBoundingClientRect(), now = performance.now();
+    for (const q of e.getCoalescedEvents?.() || [e]) { const x = q.clientX - r.left, y = q.clientY - r.top; if (last) want = Math.min(7, want + Math.hypot(x - last.x, y - last.y) * .02); const p = { x, y, t: now }; if (!last || Math.hypot(x - last.x, y - last.y) > 7) { pts.push(p); last = p; } }
+    if (pts.length > 160) pts.splice(0, pts.length - 160); if (!raf) raf = requestAnimationFrame(frame);
+  };
+  sec.addEventListener('pointermove', move, { passive: true }); sec.addEventListener('pointerleave', () => { last = null; }); addEventListener('resize', () => { W0 = 0; });
+}
 
   // Подпись пишется один раз, когда до неё дошли
   const ps = $$('#sig path'), ls = ps.map(p => p.getTotalLength()), sum = ls.reduce((a, b) => a + b); if (moving) ps.forEach((p, i) => { p.style.strokeDasharray = ls[i]; p.style.strokeDashoffset = ls[i]; });
   const io = new IntersectionObserver(e => { if (!e.at(-1).isIntersecting) return; io.disconnect(); if (!moving) return; let t = 0;
     ps.forEach((p, i) => { const d = ls[i] / sum * 1700; p.animate([{ strokeDashoffset: ls[i] }, { strokeDashoffset: 0 }], { duration: d, delay: t, fill: 'both', easing: 'ease-in-out' }); t += d; }); }, { threshold: .45 }); io.observe($('#sig'));
-} else $$('.layer img[data-src]').forEach(im => { const s = im.dataset.full || im.dataset.srcset; if (s) im.srcset = s; im.src = im.dataset.src; });
+} else $$('.layer img[data-src]').forEach(im => { const s = im.dataset.full || im.dataset.srcset; if (s) im.srcset = s; im.src = im.dataset.src; delete im.dataset.src; });
 
 // ---------- Переходы ----------
 const go = (t, smooth) => t.scrollIntoView({ behavior: moving && smooth ? 'smooth' : 'instant' });
@@ -133,7 +168,7 @@ if (location.hash.length > 1) document.getElementById(location.hash.slice(1))?.s
 
 // Верхняя строка берёт цвета того, что под ней
 {
-  const bar = $('#bar'), marks = $$('[data-ink]'), GROUND = { plan: '#ffd45c', fire: '#ff8f45', air: '#2b1826', water: '#14616c' }; let was = '', under = null, shade = 0;
+  const bar = $('#bar'), marks = $$('[data-ink]'), GROUND = { plan: '#ffd45c', fire: '#2a0710', air: '#2b1826', water: '#0a3a45' }; let was = '', under = null, shade = 0;
   // Пока раздел стоит на месте, строка прозрачна. Когда его содержимое проезжает под ней, она получает цвет раздела
   const veil = () => { if (!under) return; const r = under.getBoundingClientRect(), H = innerHeight, gone = under.id === 'fire' || under.id === 'air' ? H - r.bottom : -r.top, v = under.dataset.bg ? 1 : +clamp((gone / H - .02) / .06).toFixed(2); if (v !== shade) bar.style.setProperty('--v', shade = v); if (innerWidth === wide) spot = [under, -r.top / Math.max(1, r.height - innerHeight)]; };
   // повернули телефон: остаёмся у той же картины
@@ -143,104 +178,41 @@ if (location.hash.length > 1) document.getElementById(location.hash.slice(1))?.s
   addEventListener('scroll', () => requestAnimationFrame(veil), { passive: true });
   const paint = () => { const y = innerHeight * .0425, s = marks.findLast(m => { const r = m.getBoundingClientRect(); return r.top <= y && r.bottom > y; }); if (!s) return;
     const id = s.closest('section').id, now = id + s.dataset.ink + s.dataset.bg + s.dataset.g; if (now === was) return; was = now;
-    bar.style.color = s.dataset.ink; bar.style.setProperty('--g', s.dataset.bg || s.dataset.g || GROUND[id]); under = s; veil(); $$('#halls a').forEach(a => a.toggleAttribute('aria-current', a.hash === '#' + id)); };
+    bar.style.color = s.dataset.ink; bar.style.setProperty('--g', s.dataset.bg || s.dataset.g || GROUND[id]); under = s; veil(); $$('#halls a').forEach(a => a.hash === '#' + id ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')); };
   // считаем только в миг, когда под строкой сменился раздел, и когда изменился размер окна
   const io = new IntersectionObserver(paint, { rootMargin: '-4% 0px -95.5% 0px' });
   new ResizeObserver(paint).observe($('.panel')); addEventListener('resize', paint); addEventListener('load', paint); addEventListener('scrollend', paint);
   marks.forEach(m => io.observe(m)); window.repaintBar = paint;
 }
 
-// Вода: стоим на берегу. Прокрутка вниз поднимает картины из воды, отражение рисуется полосками и дышит рябью.
-// Холст 2D (не WebGL): фон воды и неба — обычный CSS, на холсте только тонкие линии, блики и отражения; рисует, пока зал на экране, и сам упрощается на слабой машине.
+// Примерка: любая картина в одной из комнат, размеры настоящие (сантиметры). Если размер картины неизвестен, он выбирается вручную и подписан как условный.
 {
-  const sec = $('#water'), cv = $('#sea'), pin = $('.pin', sec), stand = $('.stand', sec), caps = $('.caps', sec), lede = $('.w-lede', sec), wc = $('.w-word-c', sec), lis = $$('.w-it', sec), N = lis.length;
-  if (moving && cv.getContext) {
-    const ctx = cv.getContext('2d');
-    const ease = t => { t = clamp(t); return t * t * (3 - 2 * t); }, TAU = Math.PI * 2;
-    // слой 0 — слово «Вода», дальше картины по порядку
-    const it = [{ word: true, el: wc, cap: lede }, ...lis.map(el => ({ el, img: $('img', el), cap: $('.cap', el) }))];
-    it.forEach(q => { if (q.cap) { q.cap.classList.add('on-sea'); caps.append(q.cap); } });
-    const S = { W: 1, H: 1, wl: 1, r: 1, phone: false, SP: 1, q: 0 }, rings = [], glints = Array.from({ length: 64 }, (_, i) => ({ x: (i * 0.6180339) % 1, y: ((i * 0.7548776) % 1) ** 1.8, p: i * 1.7, l: 8 + (i * 7) % 22 }));
-    let t0 = performance.now(), lastDraw = 0, lastP = -9, on = false, raf = 0, cost = 0, fd = 16, lastNow = 0, fontOk = false, nextDrop = 2, lastRing = 0, loaded = 0, tint = null;
-    const loadTo = k => { for (; loaded <= Math.min(N, k + 2); loaded++) { const m = it[loaded].img; if (m && m.loading === 'lazy') m.loading = 'eager'; } };
-    function drawWord() {
-      const q = it[0]; if (!fontOk || !q.size) return; const dpr = Math.min(devicePixelRatio || 1, 2), x = wc.getContext('2d'), f = `italic 300 ${q.size}px "Cormorant Garamond", Georgia, serif`;
-      x.font = f; const asc = q.size * .72, desc = q.size * .2; q.w = Math.ceil(x.measureText('Вода').width + q.size * .1); q.h = Math.ceil(asc + desc);
-      wc.width = Math.round(q.w * dpr); wc.height = Math.round(q.h * dpr); wc.style.width = q.w + 'px'; wc.style.height = q.h + 'px'; q.cx = q.x + q.w / 2; wc.style.left = q.x + 'px';
-      x.setTransform(dpr, 0, 0, dpr, 0, 0); x.font = f; x.fillStyle = '#ffe9c4'; x.textBaseline = 'alphabetic'; x.fillText('Вода', q.size * .03, asc); q.img = wc;
-    }
-    function measure() {
-      S.W = pin.clientWidth; S.H = pin.clientHeight; S.wl = stand.clientHeight; S.r = Math.min(1, Math.sqrt(1.1e6 / (S.W * (S.H - S.wl))), devicePixelRatio || 1); S.phone = matchMedia('(max-width:760px),(max-width:1100px) and (orientation:portrait)').matches;
-      cv.width = Math.round(S.W * S.r); cv.height = Math.round((S.H - S.wl) * S.r); S.SP = Math.max(1, (sec.offsetHeight - S.H) / (N + .5));
-      tint = ctx.createLinearGradient(0, S.wl, 0, S.H); tint.addColorStop(0, '#8fd0c2'); tint.addColorStop(.1, '#4aa0a2'); tint.addColorStop(.42, '#1c6a78'); tint.addColorStop(1, '#06303c');
-      it.forEach((q, j) => { if (q.word) return; q.w = q.el.offsetWidth; q.h = q.el.offsetHeight; q.cx = S.phone ? S.W / 2 : (j % 2 ? .69 : .31) * S.W; q.el.style.left = (q.cx - q.w / 2) + 'px'; q.right = q.cx < S.W / 2; if (q.cap) q.cap.classList.toggle('r', !S.phone && q.right); });
-      const w0 = it[0], pad = Math.max(18, Math.min(.034 * S.W, 56)); w0.cap.classList.toggle('r', !S.phone); w0.size = Math.min(S.phone ? .33 * S.W : .23 * S.W, .44 * S.H); w0.x = pad;
-      drawWord(); lastP = -9;
-    }
-    // положение каждого слоя: 0 — стоит на воде, 1 — целиком под водой
-    const rise = x => x < -.75 ? 1 : x < -.2 ? 1 - ease((x + .75) / .55) : x < .25 ? 0 : x < .8 ? ease((x - .25) / .55) : 1;
-    function lines(t) {
-      const { W, H, wl } = S, LN = S.q ? 8 : 14; ctx.lineCap = 'round';
-      for (let i = 0; i < LN; i++) { const f = i / (LN - 1), y = wl + (H - wl) * (f * f * .96 + .015), amp = .5 + 3.4 * f; ctx.beginPath();
-        for (let x = 0; x <= W + 32; x += 32) { const yy = y + Math.sin(x * .013 + t * (.5 + f * .6) + i * 1.7) * amp + Math.sin(x * .031 - t * .9 + i) * amp * .4; x ? ctx.lineTo(x, yy) : ctx.moveTo(x, yy); }
-        ctx.strokeStyle = `rgba(${i % 2 ? '255,255,255' : '4,40,52'},${(.04 + .07 * f).toFixed(3)})`; ctx.lineWidth = 1 + f * 1.8; ctx.stroke(); }
-    }
-    function reflect(q, sink, t, ph, alpha) {
-      const { wl } = S, src = q.img, h = q.h, w = q.w, x0 = q.cx - w / 2, sw = src.naturalWidth || src.width, sh = src.naturalHeight || src.height, v = h - sink; if (v < 6 || alpha <= .01) return;
-      const D = Math.min(v, h * .66), step = S.q > 1 ? 4 : S.q ? 3 : 2, k = sh / h, near = rings.filter(r => t - r.t < 4);
-      for (let d = 0; d < D; d += step) {
-        const f = d / D, a = alpha * .82 * (1 - f ** 1.25), sm = Math.min(1, d / (h * .5)), y = wl + d;
-        let dx = (1.1 + 8 * sm) * Math.sin(d * .085 + t * 1.5 + ph) + (.5 + 3.2 * sm) * Math.sin(d * .23 - t * 2.1 + ph * 1.7);
-        for (const r of near) { const e = Math.exp(-(t - r.t) * .8), rr = (t - r.t) * 80, yy = Math.abs(y - r.y) / .3, ww = Math.exp(-(((yy - rr) / 16) ** 2)); if (ww > .02) dx += ww * e * 5 * Math.sign(x0 + w / 2 - r.x || 1); }
-        ctx.globalAlpha = a; ctx.drawImage(src, 0, Math.max(0, (v - d - step) * k), sw, Math.max(1, step * k), x0 + dx, y, w, step + .7);
-      }
-      // цвет воды ложится поверх отражения, чем глубже, тем гуще
-      ctx.globalAlpha = .32; ctx.fillStyle = tint; ctx.fillRect(x0 - 30, wl, w + 60, D + 2); ctx.globalAlpha = 1;
-    }
-    function frame(P, t) {
-      const { W, H, wl } = S; ctx.clearRect(0, wl - 2, W, H - wl + 4); if (S.q < 2) lines(t);
-      const live = it.map((q, j) => rise(P - j));
-      for (let j = 0; j <= N; j++) { const q = it[j], s = live[j]; if (s >= .995 || !q.img) continue; if (j && (!q.img.complete || !q.img.naturalWidth)) continue; reflect(q, s * (q.h + 24), t, j * 1.9, 1 - s * (j ? .6 : 0)); }
-      // блики
-      ctx.fillStyle = '#fffbe6'; for (const g of glints) { const a = Math.max(0, Math.sin(t * 1.3 + g.p)) ** 3 * (.1 + .4 * (1 - g.y)); if (a < .03) continue; ctx.globalAlpha = a; ctx.fillRect(g.x * W + Math.sin(t * .3 + g.p) * 10, wl + 3 + g.y * (H - wl) * .8, g.l * (.6 + g.y), 1.3); } ctx.globalAlpha = 1;
-      // круги от капель
-      for (let i = rings.length - 1; i >= 0; i--) { const r = rings[i], age = t - r.t; if (age > 4.2) { rings.splice(i, 1); continue; } const R = age * 80, al = Math.max(0, 1 - age / 4.2) * .5;
-        for (let k = 0; k < 2; k++) { const RR = R - k * 14; if (RR <= 1) continue; ctx.beginPath(); ctx.ellipse(r.x, r.y, RR, RR * .3, 0, 0, TAU); ctx.strokeStyle = `rgba(235,255,250,${(al * (k ? .55 : 1)).toFixed(3)})`; ctx.lineWidth = 1.4 - k * .5; ctx.stroke(); } }
-    }
-    // картины и подписи двигает тот же расчёт, что и отражение: они не расходятся
-    function place(P) {
-      for (let j = 0; j <= N; j++) { const q = it[j], s = rise(P - j), hide = s >= .995; if (q.s === s && q.hid === hide) continue; q.s = s; q.hid = hide;
-        if (q.cap) { const o = clamp(1 - s * 2.4); q.cap.style.opacity = o.toFixed(2); q.cap.style.visibility = o > .01 ? 'visible' : 'hidden'; q.cap.style.transform = `translateY(${(s * 26).toFixed(1)}px)`; }
-        if (!q.el || !q.h) continue; q.el.style.visibility = hide ? 'hidden' : 'visible'; q.el.style.transform = hide ? '' : `translate3d(0,${(s * (q.h + 24)).toFixed(1)}px,0)`; }
-    }
-    function loop(now) {
-      raf = 0; if (!on) return; const t = (now - t0) / 1000, P = clamp((scrollY - sec.offsetTop) / S.SP, 0, N + .5), moved = Math.abs(P - lastP) > 1e-4, due = now - lastDraw > (S.q > 1 ? 50 : 33);
-      if (lastNow) { const d = Math.min(200, now - lastNow); fd = fd * .94 + d * .06; } lastNow = now;
-      if (moved) { lastP = P; place(P); }
-      if (moved || due) { const a = performance.now(); lastDraw = now; ctx.setTransform(S.r, 0, 0, S.r, 0, -S.wl * S.r);
-        if (t > nextDrop) { nextDrop = t + 1.8 + Math.random() * 3; rings.push({ x: S.W * (.1 + Math.random() * .8), y: S.wl + (S.H - S.wl) * (.1 + Math.random() * .6), t }); if (rings.length > 8) rings.shift(); }
-        loadTo(Math.round(P)); frame(P, t); const dt = performance.now() - a; cost = cost ? cost * .9 + dt * .1 : dt; }
-      // слабая машина: кадры идут реже обычного, значит надо рисовать проще
-      S.q = fd > 42 ? 2 : fd > 26 ? Math.max(S.q, 1) : fd < 19 && cost < 5 ? 0 : S.q;
-      raf = requestAnimationFrame(loop);
-    }
-    const start = () => { if (on) return; on = true; lastNow = 0; measure(); raf || (raf = requestAnimationFrame(loop)); }, stop = () => { on = false; };
-    seen(sec, v => v ? start() : stop(), '25% 0px'); document.addEventListener('visibilitychange', () => document.hidden ? stop() : (sec.getBoundingClientRect().bottom > 0 && sec.getBoundingClientRect().top < innerHeight * 1.25 && start()));
-    addEventListener('resize', () => { if (on) measure(); });
-    const drop = e => { const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, now = (performance.now() - t0) / 1000; if (y < S.wl + 8 || now - lastRing < .16) return; lastRing = now; rings.push({ x, y, t: now }); if (rings.length > 8) rings.shift(); };
-    pin.addEventListener('pointermove', drop); pin.addEventListener('pointerdown', drop);
-    const fonts = () => { fontOk = true; if (on) measure(); }; document.fonts.load('italic 300 80px "Cormorant Garamond"', 'Вода').then(fonts, () => {}); document.fonts.ready.then(fonts);
-    sec.classList.add('sea-on');
-  }
-}
-
-// Комната: широкий мазок слева направо перекрашивает сразу всё: стену, кресло, подписи и картину
-{
-  const room = $('#room'), R = JSON.parse(room.dataset.room), bs = $$('#room-pick button'), fr = $$('.frame'); let ri = 0;
-  const dress = i => { const r = R[i]; for (const k of ['wall', 'sofa', 'leg', 'ink']) room.style.setProperty('--' + k, r[k]); $('#room-say').textContent = r.say; fr.forEach((f, k) => f.classList.toggle('on', k === i)); room.dataset.ink = r.ink; room.dataset.bg = r.wall; bs.forEach((x, k) => x.setAttribute('aria-pressed', k === i)); repaintBar(); };
-  $('#room-pick').onclick = async e => { const b = e.target.closest('button'), i = b ? +b.dataset.i : ri; if (i === ri) return; ri = i; const im = $('img', fr[i]); im.loading = 'eager'; try { await im.decode(); } catch {} if (i !== ri) return;
-    if (!moving || !document.startViewTransition) return dress(i);
-    const v = document.startViewTransition(() => dress(i)); v.ready.then(() => root.animate({ clipPath: ['polygon(0 0,0 0,-14% 100%,-14% 100%)', 'polygon(0 0,114% 0,100% 100%,0 100%)'] }, { duration: 620, easing: 'cubic-bezier(.5,0,.2,1)', pseudoElement: '::view-transition-new(root)' }), () => {}); };
+  const room = $('#room'), RS = JSON.parse(room.dataset.rooms), fr = $('.fr', room), dim = $('.rm-dim', room), say = $('#rm-say'), pick = $('#rm-pick'), stage = $('.rm-room', room), CM = { none: 0, black: 2.2, wood: 3 };
+  const st = { w: fr.dataset.work, room: 'living', size: 60, frame: 'none' }, known = w => { const m = /(\d+(?:\.\d)?)\s*[×x]\s*(\d+(?:\.\d)?)\s*см/.exec(w.z || ''); if (!m) return null; const [s, l] = [+m[1], +m[2]].sort((a, b) => a - b); return w.a >= 1 ? { h: s, w: l } : { h: l, w: s }; };
+  const esc = t => String(t).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+  pick.innerHTML = WORKS.map(w => `<li><button type="button" data-w="${w.id}" aria-pressed="${w.id === st.w}" title="${esc(w.t)}"><img src="img/p/${w.s}-480.webp" alt="${esc(w.t)}" loading="lazy" decoding="async" style="aspect-ratio:${w.a}" width="${Math.round(64 * w.a)}" height="64"></button></li>`).join('');
+  const put = () => {
+    const w = W[st.w], r = RS.find(x => x.id === st.room), k = known(w); let pw, ph, est = false;
+    if (k) { pw = k.w; ph = k.h; } else { est = true; if (w.a >= 1) { pw = st.size; ph = st.size / w.a; } else { ph = st.size; pw = st.size * w.a; } }
+    const bd = CM[st.frame], [mode, gap, ref, cx] = r.hang, FLOOR = 270; let bottom = mode === 'centre' ? ref - ph / 2 : ref + gap; if (bottom + ph > 244) bottom = Math.max(ref + 6, 244 - ph);
+    const fx = cx - pw / 2, fy = FLOOR - bottom - ph, S = (n, v) => room.style.setProperty(n, v);
+    S('--fw', pw.toFixed(1)); S('--fh', ph.toFixed(1)); S('--fx', fx.toFixed(1)); S('--fy', fy.toFixed(1)); S('--bd', bd); fr.dataset.frame = st.frame;
+    const px = Math.round(pw * stage.getBoundingClientRect().width / 400 * (devicePixelRatio || 1) * 1.2);
+    fr.href = `kartina-${w.s}.html`; fr.dataset.work = w.id; fr.style.setProperty('--a', w.a); fr.style.setProperty('--k', w.k);
+    const im = $('img', fr); im.alt = `Картина «${w.t}», Елена Сазанчук`; im.removeAttribute('sizes'); im.srcset = w.v.map(v => `img/p/${w.s}-${v}.webp ${v}w`).join(', '); im.sizes = `${px}px`; im.width = w.w; im.height = Math.round(w.w / w.a);
+    const cmt = n => String(+n.toFixed(0));
+    dim.textContent = (est ? '≈ ' : '') + `${cmt(ph)} × ${cmt(pw)} см`; 
+    const centre = Math.round(bottom + ph / 2);
+    say.innerHTML = `<b>«${esc(w.t)}»</b>. ${est ? `Размер условный: настоящий размер этой картины пока не указан, его можно выбрать выше.` : `Размер оригинала: ${cmt(ph)} × ${cmt(pw)} см.`} Центр картины на высоте ${centre} см от пола. ${esc(r.note)}`;
+    $('#rm-sz').hidden = !est;
+  };
+  room.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b || !room.contains(b)) return;
+    if (b.dataset.w) { st.w = b.dataset.w; $$('#rm-pick button').forEach(x => x.setAttribute('aria-pressed', x === b)); }
+    else if (b.dataset.k) { const k = b.dataset.k; st[k] = k === 'size' ? +b.dataset.v : b.dataset.v; $$(`[data-k="${k}"]`, room).forEach(x => x.setAttribute('aria-pressed', x === b)); if (k === 'room') $$('.rm-s', room).forEach(s => s.classList.toggle('on', s.dataset.r === st.room)); }
+    else return; e.preventDefault(); put();
+  });
+  put(); addEventListener('resize', () => put());
 }
 
 // ---------- Окно картины ----------
@@ -286,41 +258,45 @@ function show(i, thumb) {
 }
 const fit = () => sharpen(W[list[vat]], vi.clientWidth * Math.min(devicePixelRatio || 1, 2));
 const away = (o, b) => ({ x: o.left + o.width / 2 - b.left - b.width / 2, y: o.top + o.height / 2 - b.top - b.height / 2, s: o.width / b.width });
-// Открытие: цвет картины разливается из того места, где она висела, сама картина прилетает и садится, текст поднимается следом
-function bloom(open, cx, cy) {
-  const R = Math.hypot(Math.max(cx, innerWidth - cx), Math.max(cy, innerHeight - cy)) + 6, c = r => `circle(${r}px at ${cx}px ${cy}px)`, f = open ? [c(0), c(R)] : [c(R), c(0)];
-  const mk = (el, o) => el.animate({ clipPath: f }, { fill: 'both', ...o });
-  return open ? [mk($('#v-bloom2'), { duration: 560, easing: 'cubic-bezier(.3,.7,.2,1)' }), mk($('#v-bloom'), { duration: 620, delay: 90, easing: 'cubic-bezier(.3,.7,.2,1)' })]
-    : [mk($('#v-bloom'), { duration: 360, easing: 'cubic-bezier(.55,0,.8,.5)' }), mk($('#v-bloom2'), { duration: 360, delay: 50, easing: 'cubic-bezier(.55,0,.8,.5)' })];
+// Открытие: подходим к картине. Она сама вырастает из своего места в зале до полного размера и поднимается над стеной (тень растёт), фон окна проявляется без разлива и вспышек, текст появляется следом
+function bloom(open) {
+  const mk = (el, o, f) => el.animate({ opacity: f }, { fill: 'both', ...o });
+  return open ? [mk($('#v-bloom'), { duration: 620, easing: 'cubic-bezier(.3,.6,.3,1)' }, [0, 1]), mk($('#v-air'), { duration: 900, delay: 200, easing: 'ease-out' }, [0, 1])]
+    : [mk($('#v-bloom'), { duration: 420, easing: 'ease-in' }, [1, 0]), mk($('#v-air'), { duration: 300, easing: 'ease-in' }, [1, 0])];
 }
-const lift = open => $$('.v-txt > *,.v-nav,#v-zoom').map((e, i) => e.animate(open ? [{ opacity: 0, transform: 'translateY(24px)' }, { opacity: 1, transform: 'none' }] : [{ opacity: 1 }, { opacity: 0 }], { duration: open ? 560 : 200, delay: open ? 300 + i * 60 : 0, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'both' }));
-let from_ = null, shutting = false, want = 0;
-function openWork(id, ids, thumb) {
-  list = ids?.includes(id) ? ids : WORKS.map(w => w.id); const from = thumb?.getBoundingClientRect(); show(list.indexOf(id), thumb); from_ = thumb; view.showModal(); $('#v-t').focus({ preventScroll: true });
-  const r = vi.getBoundingClientRect(), cx = from?.width ? from.left + from.width / 2 : innerWidth / 2, cy = from?.width ? from.top + from.height / 2 : innerHeight / 2;
+const lift = open => $$('.v-txt > *,.v-nav,#v-zoom').map((e, i) => e.animate(open ? [{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }] : [{ opacity: 1 }, { opacity: 0 }], { duration: open ? 600 : 200, delay: open ? 420 + i * 70 : 0, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'both' }));
+let from_ = null, shutting = false, want = 0, next_ = null; // next_: куда история перешла, пока окно закрывалось
+// У открытой картины есть свой адрес: ссылку можно отправить, а «Назад» на телефоне закрывает картину и оставляет в том же зале
+let own = false; const home = document.title;
+const address = (w, how) => { try { history[how]({ work: w.id, list }, '', `kartina-${w.s}.html`); document.title = `«${w.t}», Елена Сазанчук`; return true; } catch { return false; } };
+addEventListener('popstate', e => { if (view.open) { own = false; if (shutting) next_ = W[e.state?.work] ? e.state : null; else shut(); } else if (W[e.state?.work]) { openWork(e.state.work, e.state.list, null, true); document.title = `«${W[e.state.work].t}», Елена Сазанчук`; } });
+function openWork(id, ids, thumb, back) {
+  list = ids?.includes(id) ? ids : WORKS.map(w => w.id); const from = thumb?.getBoundingClientRect(); show(list.indexOf(id), thumb); from_ = thumb; view.showModal(); $('#v-t').focus({ preventScroll: true }); own = back || address(W[id], 'pushState');
+  const r = vi.getBoundingClientRect();
   if (moving) {
-    view.classList.add('fly'); const a = [...bloom(true, cx, cy), ...lift(true)];
+    view.classList.add('fly'); const a = [...bloom(true), ...lift(true)];
     Promise.allSettled(a.map(x => x.finished)).then(() => a.forEach(x => x.cancel()));
-    if (from?.width) { const o = away(from, r); vi.animate([{ transform: `translate(${o.x}px,${o.y}px) scale(${o.s}) rotate(-2.4deg)` }, { transform: 'none' }], { duration: 640, easing: 'cubic-bezier(.16,1,.3,1)' }).finished.then(fit, () => {}).then(() => view.classList.remove('fly')); }
+    if (from?.width) { const o = away(from, r); vi.animate([{ transform: `translate(${o.x}px,${o.y}px) scale(${o.s})`, boxShadow: '0 1px 3px #0002' }, { transform: 'none', boxShadow: getComputedStyle(vi).boxShadow }], { duration: 820, easing: 'cubic-bezier(.22,1,.36,1)' }).finished.then(fit, () => {}).then(() => view.classList.remove('fly')); }
     else { vi.animate([{ opacity: 0, transform: 'scale(.94)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' }); fit(); view.classList.remove('fly'); }
   } else fit();
 }
 const early = i => { const w = W[list[(i + list.length) % list.length]], im = new Image(); im.src = file(w, vi.clientWidth * Math.min(devicePixelRatio || 1, 2)); return im.decode().then(() => im, () => null); };
 async function turnTo(d) {
-  const i = vat + d, my = ++want, im = await early(i); if (my !== want || !view.open) return; show(i, im && { complete: true, currentSrc: im.src });
+  const i = vat + d, my = ++want, im = await early(i); if (my !== want || !view.open) return; show(i, im && { complete: true, currentSrc: im.src }); if (own) address(W[list[vat]], 'replaceState');
   from_ = $$(`section [data-work="${list[vat]}"] img`).find(e => { const r = e.getBoundingClientRect(); return r.width && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth && !e.closest('.layer'); }) || null; fit(); early(vat + d);
   if (moving) vi.animate([{ opacity: 0, transform: `translateX(${d * 48}px) scale(.97)` }, { opacity: 1, transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' });
 }
 // закрываем тем же путём: картина возвращается на своё место в зале, цвет стягивается обратно
 async function shut() {
-  if (shutting) return; shutting = true; want++;
+  if (shutting) return; shutting = true; want++; document.title = home; if (own) { own = false; history.back(); }
   if (zoomed) { near(false); if (moving) await new Promise(r => setTimeout(r, 240)); }
   const b = from_?.isConnected && from_.getBoundingClientRect(), r = vi.getBoundingClientRect(), on = b && b.width && b.bottom > 0 && b.top < innerHeight && b.right > 0 && b.left < innerWidth;
   let a = []; if (moving) { view.classList.add('fly');
-    a = [...bloom(false, on ? b.left + b.width / 2 : innerWidth / 2, on ? b.top + b.height / 2 : innerHeight / 2), ...lift(false)];
-    if (on) { const o = away(b, r); a.push(vi.animate([{ transform: 'none' }, { transform: `translate(${o.x}px,${o.y}px) scale(${o.s}) rotate(1.4deg)` }], { duration: 380, easing: 'cubic-bezier(.5,0,.2,1)', fill: 'forwards' })); }
+    a = [...bloom(false), ...lift(false)];
+    if (on) { const o = away(b, r); a.push(vi.animate([{ transform: 'none' }, { transform: `translate(${o.x}px,${o.y}px) scale(${o.s})` }], { duration: 520, easing: 'cubic-bezier(.5,0,.2,1)', fill: 'forwards' })); }
     else a.push(vi.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.94)' }], { duration: 240, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' })); }
   await Promise.allSettled(a.map(x => x.finished)); view.close(); a.forEach(x => x.cancel()); view.classList.remove('fly'); shutting = false;
+  if (next_) { const to = next_; next_ = null; openWork(to.work, to.list, null, true); document.title = `«${W[to.work].t}», Елена Сазанчук`; }
 }
 view.addEventListener('cancel', e => { e.preventDefault(); shut(); });
 $('#v-prev').onclick = () => turnTo(-1); $('#v-next').onclick = () => turnTo(1); $('#v-close').onclick = shut; vz.onclick = () => near(!zoomed);

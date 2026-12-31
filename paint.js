@@ -72,8 +72,8 @@ const Paint = (() => {
       f.w = t => seg * (1.44 + .4 * t); f.tip = () => edge(o, side, a - .22 / m, b + .22 / m); f.again = () => kinds.flow(i, n, r, W, H, o); return f;
     },
     flame(i, n, r, W, H) { // языки пламени: широкие у основания, сходят на нет
-      const low = i % 5 < 3, x = W * ((i * .618 + .04) % 1), y = low ? H * 1.05 : H * .36, h = H * (low ? .30 + .26 * ((i * .37) % 1) : .24 + .16 * ((i * .53) % 1)), A = W * .018 * (1 + (i * .29) % 1) * (i % 2 ? 1 : -1), p = i * 1.3;
-      const f = t => [x + Math.sin(t * 5.5 + p) * A * (.4 + t) + W * .035 * t * t, y - h * t]; f.taper = true; return f;
+      const x = W * ((i * .618 + .04) % 1), y = H * 1.05, h = H * (.09 + .15 * ((i * .37) % 1)), A = W * .014 * (1 + (i * .29) % 1) * (i % 2 ? 1 : -1), p = i * 1.3; // все языки растут от нижнего края, как из очага
+      const f = t => [x + Math.sin(t * 4.6 + p) * A * (.4 + t) + W * .025 * t * t, y - h * t]; f.taper = true; return f;
     },
   };
 
@@ -91,7 +91,7 @@ const Paint = (() => {
   addEventListener('scroll', () => { scrolled = touched = performance.now(); }, { passive: true }); addEventListener('pointermove', () => { touched = performance.now(); }, { passive: true });
 
   return class {
-    constructor(sec, o) { this.sec = sec; sec.paint = this; this.o = o; this.pic = o.pic && $(o.pic, sec); this.on = false; this.run = []; this.pts = []; this.old = []; }
+    constructor(sec, o) { this.sec = sec; sec.paint = this; this.o = o; this.cur = o.evt ? $(o.evt) : sec; this.cur.paint = this; this.pic = o.pic && $(o.pic, sec); this.on = false; this.run = []; this.pts = []; this.old = []; }
     size() { const o = this.o; this.W = this.sec.clientWidth; this.H = Math.min(this.sec.clientHeight, o.tall || innerHeight * 1.05); this.q = Math.min(devicePixelRatio || 1, 1.5, 1500 / this.W); }
     layer() { const c = document.createElement('canvas'); c.className = 'paint'; c.setAttribute('aria-hidden', 'true'); c.width = Math.round(this.W * this.q); c.height = Math.round(this.H * this.q); c.style.height = this.H + 'px'; (this.host || this.sec).prepend(c); if (calm) c.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 900, easing: 'ease-out' }); const g = c.getContext('2d'); g.imageSmoothingQuality = 'low'; return { c, g }; }
     show() {
@@ -104,7 +104,7 @@ const Paint = (() => {
     }
     hide() { this.on = false; this.run = []; this.pts = []; clearTimeout(this.timer); clearTimeout(this.rest); for (const l of [this.base, this.hand, this.tail, ...this.old]) if (l) { l.c.width = 0; l.c.remove(); } this.auto?.el.remove(); this.auto = this.base = this.hand = this.tail = null; this.old = []; }
     colors(i) { if (i?.f) { const [x, y] = i.f(.5), q = this.o.quad[(y > this.H * .54 ? 2 : 0) + (x > this.W / 2 ? 1 : 0)]; return Math.random() < .5 ? q : [q[1], q[0]]; } if (this.o.quad) return any(this.o.quad); const p = this.o.colors, a = i === undefined ? Math.random() * p.length | 0 : i % p.length; return [p[a], p[(a + 1 + (Math.random() * (p.length - 1) | 0)) % p.length]]; }
-    stroke(s, delay, i, live) { let L = 0, p = s.f(0); for (let k = 1; k <= 24; k++) { const b = s.f(k / 24); L += Math.hypot(b[0] - p[0], b[1] - p[1]); p = b; } this.run.push({ s, L, live, at: performance.now() + delay, d: moving ? (live ? 900 + L * 1.5 : 650 + L * .9) : 0, mk: () => s.f.tip ? s.f.tip() : tip(two(...this.colors(s.i !== undefined && this.o.quad ? s : i))), done: 0 }); }
+    stroke(s, delay, i, live) { let L = 0, p = s.f(0); for (let k = 1; k <= 24; k++) { const b = s.f(k / 24); L += Math.hypot(b[0] - p[0], b[1] - p[1]); p = b; } this.run.push({ s, L, live, at: performance.now() + delay, d: moving ? (live ? 2400 + L * 2.4 : 1400 + L * 1.6) : 0, mk: () => s.f.tip ? s.f.tip() : tip(two(...this.colors(s.i !== undefined && this.o.quad ? s : i))), done: 0 }); }
     wake() { if (!this.raf && this.on && !this.under) this.raf = requestAnimationFrame(n => { this.raf = 0; this.frame(n); }); }
     frame(now) {
       if (!this.on) return; const g = this.base.g, q = this.q, dt = now - (this.last || now); this.last = now;
@@ -113,13 +113,13 @@ const Paint = (() => {
       if (moving && now - scrolled < 160 && (this.tick = (this.tick || 0) + 1) % (hover ? 5 : pace > .55 ? 1 : 3)) { this.wake(); return; } // на телефоне прокрутка длится долго: краска идёт каждый кадр, пока тянет
       let left = moving ? (now - scrolled < 160 ? (hover ? 90 : 170) : 260) * pace : 1e6, fresh = 0;
       for (const r of this.run) {
-        if (r.d && now < r.at || left <= 0) continue; if (!r.t) { if (moving && fresh++) continue; r.t = r.mk(); } g.globalAlpha = r.live ? .38 : 1; const x = r.d ? clamp((now - r.at) / r.d) : 1, e = x * (2 - x), end = e * r.L, F = r.s.f, w = r.s.w; let k = 0;
+        if (r.d && now < r.at || left <= 0) continue; if (!r.t) { if (moving && fresh++) continue; r.t = r.mk(); } g.globalAlpha = r.live ? .38 : 1; const x = r.d ? clamp((now - r.at) / r.d) : 1, e = x * x * (3 - 2 * x), end = e * r.L, F = r.s.f, w = r.s.w; let k = 0;
         while (r.done < end && k++ < (r.d ? 40 : 1e4)) { left--; const t = r.done / r.L, a = r.s.f(t), b = r.s.f(t + .004), lv = F.tip ? Math.min(FL - 1, t * FL | 0) : t < .16 ? t / .016 | 0 : t > .5 ? Math.min(LEVELS - 1, 10 + (t - .5) * 36 | 0) : 10; dab(g, r.t, lv, a[0], a[1], Math.atan2(b[1] - a[1], b[0] - a[0]), F.w ? F.w(t) : F.taper ? w * (1.1 - t) ** .8 : w, q); r.done += 4.5; }
         r.end = r.done >= r.L;
       }
       this.run = this.run.filter(r => !r.end); g.globalAlpha = 1; this.play(now); this.smear(now);
       if (this.run.length || this.pts.length || this.auto) this.wake();
-      else if (moving && this.o.live !== false && !this.timer) this.timer = setTimeout(() => { this.timer = 0; if (!this.on || document.hidden || performance.now() - touched > 45000 || $('#view').open) { this.on && this.wake(); return; } const s = any(this.slots); if (s.f.again) s.f = s.f.again(); this.stroke(s, 0, undefined, true); this.wake(); }, rnd(1100, 2600));
+      else if (moving && this.o.live !== false && !this.timer) this.timer = setTimeout(() => { this.timer = 0; if (!this.on || document.hidden || performance.now() - touched > 45000 || $('#view').open) { this.on && this.wake(); return; } const s = any(this.slots); if (s.f.again) s.f = s.f.again(); this.stroke(s, 0, undefined, true); this.wake(); }, rnd(2800, 5400));
     }
     // Рука: мышь ведёт нарисованную кисть, мазок ровно по ширине её щетины. Краска перетекает из цвета в цвет, старый след целиком и мягко тает
     move(e) {
@@ -142,7 +142,7 @@ const Paint = (() => {
         const a = Math.atan2(dy, dx); if (this.ang === null) this.ang = a; let t = a - this.ang; t = Math.atan2(Math.sin(t), Math.cos(t)); this.ang += t * .4;
         this.p = [this.p[0] + dx / d * STEP, this.p[1] + dy / d * STEP]; this.far += STEP; this.hand.far += STEP; k++;
         if (this.far >= FL * RUN) { this.far = 0; this.now = this.next; this.next = this.paint(); this.brush = blend(this.now, this.next, this.hair); } 
-        if (this.far > FL * RUN * .55 && this.shown !== this.next && now - (this.shownAt || 0) > 900) { this.shown = this.next; this.shownAt = now; dress(this.sec, [.2, .5, .8].map(this.next)); }
+        if (this.far > FL * RUN * .55 && this.shown !== this.next && now - (this.shownAt || 0) > 900) { this.shown = this.next; this.shownAt = now; dress(this.cur, [.2, .5, .8].map(this.next)); }
         // длинный след делится на листы внахлёст: прежний тает, пока новый набирает плотность, стыка не видно
         if (!this.tail && this.hand.far > 900 && now - this.hand.at > 1500) { this.tail = this.hand; this.hand = this.layer(); this.tail.c.after(this.hand.c); this.hand.at = now; this.hand.far = 0; }
         const f = this.hand.far, put = (g, al) => { g.globalAlpha = al; dab(g, this.brush, this.far / RUN | 0, this.p[0], this.p[1], this.ang, BRUSH * smooth(-20, 50, this.len += STEP), this.q, 6); };
@@ -153,7 +153,7 @@ const Paint = (() => {
     // следующая краска: ряд цветов с края картины или из красок раздела
     paint(f) { const o = this.o; if (!o.edge) return two(...this.colors()); const pick = () => { const a = rnd(.03, .8), p = palette(o, ...(f || [any(['l', 't', 'r', 'b']), a, a + .14]), true), c = p.at(p.row(.5).map(Math.round)); return [Math.max(...c) - Math.min(...c), y => { const q = p.row(y), m = (q[0] + q[1] + q[2]) / 3; return p.at(q.map(v => clamp(m + (v - m) * 1.35, 0, 255) | 0)); }]; };
       let best = pick(); if (!f) for (let i = 0; i < 4; i++) { const x = pick(); if (x[0] > best[0]) best = x; } return best[1]; } // из пяти проб берём самую звонкую
-    load(f) { this.next = this.paint(f); dress(this.sec, [.2, .5, .8].map(this.next)); }
+    load(f) { this.next = this.paint(f); dress(this.cur, [.2, .5, .8].map(this.next)); }
     fade(l) { this.old.push(l); l.c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 1500, easing: 'cubic-bezier(.45,0,.4,1)', fill: 'forwards' }).finished.then(() => { l.c.width = 0; l.c.remove(); this.old = this.old.filter(x => x !== l); }, () => {}); }
     dry() { if (this.tail) this.fade(this.tail); if (this.hand) { this.fade(this.hand); if (!this.dip) this.load(); } this.tail = this.hand = null; }
     // Телефон: касание фона кладёт один короткий мазок той же кистью
@@ -185,22 +185,22 @@ const Paint = (() => {
     ['.panel:nth-child(5)', { sat: 1.6, seg: [7, 5, 6, 6], go: { l: [-.35, -1.7, .05, 1.15], t: [-.5, -1.9, .05, 1.2], r: [-.4, -1.8, .05, 1], b: [-.5, -1.8, .05, 1.2] } }],
     // План: у каждой двери краски её стихии
     ['#plan', { kind: 'swirl', n: 18, w: .13, len: 1.25, pic: '.map', gap: 110, quad: [['#ffb45e', '#ff9f4d'], ['#e3e8ff', '#fff8dc'], ['#a5dccb', '#cdeedd'], ['#cfe27c', '#b7d565']] }],
-    ['#fire', { kind: 'flame', n: 34, w: .15, gap: 60, host: '.pin', colors: ['#ffb43c', '#ff6f2e', '#ffd070', '#f4481f', '#ffa06a'] }],
-    ['#water', { kind: 'wave', n: 16, w: .11, amp: .022, from: .04, gap: 110, colors: ['#1f8a90', '#0b4350', '#2b9c9a', '#0f5c74', '#176f6a'] }],
-    ['#earth', { kind: 'wave', n: 9, w: .13, amp: .05, live: false, colors: ['#cfdc8f', '#a3ba62', '#dfe5a4', '#b9d08a'] }],
+    ['#fire', { kind: 'flame', n: 26, w: .13, gap: 120, host: '.pin', colors: ['#e8531f', '#b3200f', '#ff9a3c', '#8a1a0b', '#f46a26'] }],
+    // Земля: ничего не рисуется само, кисть кладёт земляные краски на глиняную стену под картинами
+    ['#earth', { kind: 'swirl', n: 0, live: false, host: '.lit', evt: '#earth', colors: ['#6b4223', '#a8743a', '#5b6b3a', '#e0c590', '#8a3b22'] }],
     ['#who', { kind: 'swirl', n: 13, w: .14, pic: '#sig', colors: ['#9a2f76', '#5c1245', '#b0406a', '#6a2a86'] }],
     // Комната: стена выкрашена кистью. Холст почти прозрачный, поэтому подходит к любому цвету стены
-    ['#room', { kind: 'swirl', n: 15, w: .15, len: 1.9, tall: 1.05 * innerHeight, pic: '.frame', gap: 90, colors: ['#ffffff', '#000000', '#e8e8e8', '#1c1c1c'] }],
+    ['#room', { kind: 'swirl', n: 15, w: .15, len: 1.9, tall: 1.05 * innerHeight, gap: 90, colors: ['#e4d6bf', '#d2b98f', '#f3e8d6', '#c9ad84'] }],
     ['#end', { kind: 'swirl', n: 14, w: .16, len: 2.3, colors: ['#ffd6e6', '#e893b8', '#fff0d2', '#d2b6ea', '#f9a8bd'] }],
   ];
-  $$('.panel').forEach((e, i) => Object.assign(SET[i][1], { kind: 'flow', gap: 70, pic: '.pic', edge: EDGE[e.dataset.id], ground: e.dataset.g, ink: e.dataset.ink }));
-  addEventListener('load', () => { for (const [s, o] of SET) { const e = $(s), h = o.host ? $(o.host, e) : e, p = new Paint(h, o);
+  $$('.panel').forEach((e, i) => Object.assign(SET[i][1], { kind: 'flow', gap: 110, pic: '.pic', edge: EDGE[e.dataset.id], ground: e.dataset.g, ink: e.dataset.ink }));
+  addEventListener('load', () => { for (const [s, o] of SET) { const e = $(s); if (!e) continue; const h = o.host ? $(o.host, e) : e, ev = o.evt ? $(o.evt) : h, p = new Paint(h, o);
     new IntersectionObserver(x => x.at(-1).isIntersecting ? p.show() : p.hide()).observe(h);
     // лист, который уже накрыт следующим, хранит свои мазки, но больше не рисует
     const next = h.matches('.panel') && h.nextElementSibling; if (next) new IntersectionObserver(() => { p.under = next.getBoundingClientRect().top <= 2; p.wake(); }, { threshold: [0, .02, .5, .98, 1] }).observe(next);
-    if (moving && hover) { h.addEventListener('pointerenter', () => p.on && !p.next && p.load()); h.addEventListener('pointermove', x => p.move(x), { passive: true }); }
+    if (moving && hover) { ev.addEventListener('pointerenter', () => p.on && !p.next && p.load()); ev.addEventListener('pointermove', x => p.move(x), { passive: true }); }
     // Телефон: палец, ведомый в сторону, пишет мазок кистью, а движение вверх и вниз остаётся прокруткой (touch-action: pan-y)
-    if (moving && !hover) { h.addEventListener('pointerdown', x => { if (x.pointerType === 'touch' && p.on && !p.next) p.load(); }, { passive: true }); h.addEventListener('pointermove', x => { if (x.pointerType === 'touch') p.move(x); }, { passive: true }); }
-    if (moving && !hover) h.addEventListener('click', x => { if (x.target.closest('a,button,input,label,form,[data-work]')) return; const b = h.getBoundingClientRect(); p.tap(x.clientX - b.left, x.clientY - b.top); });
+    if (moving && !hover) { ev.addEventListener('pointerdown', x => { if (x.pointerType === 'touch' && p.on && !p.next) p.load(); }, { passive: true }); ev.addEventListener('pointermove', x => { if (x.pointerType === 'touch') p.move(x); }, { passive: true }); }
+    if (moving && !hover) ev.addEventListener('click', x => { if (x.target.closest('a,button,input,label,form,[data-work]')) return; const b = h.getBoundingClientRect(); p.tap(x.clientX - b.left, x.clientY - b.top); });
     let w = innerWidth; addEventListener('resize', () => { if (innerWidth === w) return; w = innerWidth; if (p.on) { p.hide(); p.show(); } }); } });
 }
