@@ -42,7 +42,7 @@ const Paint = (() => {
   }
   function edge(o, side, a, b) {
     const { row, at, G, ramp } = palette(o, side, a, b);
-    return tip(y => { const q = row(y); q.to = at(q.map(Math.round)); return q; }, FL, l => l / FL < .3 ? 0 : (l / FL - .3) * (side === 'l' ? 1.55 : 1.3), (q, l) => { const t = l / (FL - 1); return mixc(mixc(q, q.to, smooth(0, ramp, t)), G, t ** 1.3 * .72); }, .55);
+    return tip(y => { const q = row(y); q.to = at(q.map(Math.round)); return q; }, FL, l => l / FL < .3 ? 0 : (l / FL - .3) * 2.05 /* в самом конце щетинки сухие все, каждая кончается в своём месте */, (q, l) => { const t = l / (FL - 1); return mixc(mixc(q, q.to, smooth(0, ramp, t)), G, t ** 1.3 * .72); }, .55);
   }
   // Полоска для руки: один набор красок незаметно перетекает в другой, щетина та же самая
   const blend = (A, B, hr) => tip(y => { const q = [...A(y)]; q.to = B(y); return q; }, FL, () => 0, (q, l) => mixc(q, q.to, smooth(0, FL - 1, l)), .3, .14, hr);
@@ -69,11 +69,7 @@ const Paint = (() => {
       let x = side === 'l' ? r.x + r.w * .06 : side === 'r' ? r.x + r.w * .94 : r.x + r.w * mid, y = side === 't' ? r.y + r.h * .06 : side === 'b' ? r.y + r.h * .94 : r.y + r.h * mid; const P = [[x, y]], S = 48;
       for (let j = 0; j < S; j++) { const t = j / S, g = base + tl * smooth(0, .25, t) + tn * t + Math.sin(t * 6 + mid * 3) * wob; x += Math.cos(g) * L / S; y += Math.sin(g) * L / S; P.push([x, y]); }
       const f = t => { const q = clamp(t, 0, .9999) * S, j = q | 0, u = q - j; return [P[j][0] + (P[j + 1][0] - P[j][0]) * u, P[j][1] + (P[j + 1][1] - P[j][1]) * u]; };
-      f.w = t => seg * (1.44 + .4 * t); f.tip = () => edge(o, side, a - .22 / m, b + .22 / m); f.again = () => kinds.flow(i, n, r, W, H, o); return f;
-    },
-    flame(i, n, r, W, H) { // языки пламени: широкие у основания, сходят на нет
-      const x = W * ((i * .618 + .04) % 1), y = H * 1.05, h = H * (.09 + .15 * ((i * .37) % 1)), A = W * .014 * (1 + (i * .29) % 1) * (i % 2 ? 1 : -1), p = i * 1.3; // все языки растут от нижнего края, как из очага
-      const f = t => [x + Math.sin(t * 4.6 + p) * A * (.4 + t) + W * .025 * t * t, y - h * t]; f.taper = true; return f;
+      f.w = t => seg * (1.44 + .4 * t) * (1 - .6 * smooth(.66, 1, t)); /* к концу мазок сужается, прямого торца нет */ f.tip = () => edge(o, side, a - .22 / m, b + .22 / m); f.again = () => kinds.flow(i, n, r, W, H, o); return f;
     },
   };
 
@@ -185,9 +181,6 @@ const Paint = (() => {
     ['.panel:nth-child(5)', { sat: 1.6, seg: [7, 5, 6, 6], go: { l: [-.35, -1.7, .05, 1.15], t: [-.5, -1.9, .05, 1.2], r: [-.4, -1.8, .05, 1], b: [-.5, -1.8, .05, 1.2] } }],
     // План: у каждой двери краски её стихии
     ['#plan', { kind: 'swirl', n: 18, w: .13, len: 1.25, pic: '.map', gap: 110, quad: [['#ffb45e', '#ff9f4d'], ['#e3e8ff', '#fff8dc'], ['#a5dccb', '#cdeedd'], ['#cfe27c', '#b7d565']] }],
-    ['#fire', { kind: 'flame', n: 34, w: .15, gap: 60, host: '.pin', colors: ['#ffb43c', '#ff6f2e', '#ffd070', '#f4481f', '#ffa06a'] }],
-    // Земля: ничего не рисуется само, кисть кладёт земляные краски на глиняную стену под картинами
-    ['#earth', { kind: 'swirl', n: 0, live: false, host: '.ride', evt: '#earth', colors: ['#6b4223', '#a8743a', '#5b6b3a', '#e0c590', '#8a3b22'] }],
     ['#who', { kind: 'swirl', n: 13, w: .14, pic: '#sig', colors: ['#9a2f76', '#5c1245', '#b0406a', '#6a2a86'] }],
     // Комната: стена выкрашена кистью. Холст почти прозрачный, поэтому подходит к любому цвету стены
     ['#room', { kind: 'swirl', n: 15, w: .15, len: 1.9, tall: 1.05 * innerHeight, gap: 90, colors: ['#e4d6bf', '#d2b98f', '#f3e8d6', '#c9ad84'] }],

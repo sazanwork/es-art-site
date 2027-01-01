@@ -39,17 +39,43 @@ function glide(to, ms) {
 }
 
 if (js) {
-  // Главная: пока следующий лист накрывает картину, она сама уходит вверх, но медленнее. Без ViewTimeline (часть телефонов) то же делает прокрутка
-  if (moving && native) $$('.panel').forEach((p, i, a) => { if (a[i + 1]) p.animate({ transform: ['none', 'translateY(-18%)'] }, { fill: 'both', timeline: new ViewTimeline({ subject: a[i + 1], axis: 'block' }), rangeStart: 'entry 0%', rangeEnd: 'entry 100%' }); });
+  // Главная: лист остаётся на месте, пока следующий его накрывает, а картина при этом медленно уходит вверх. Листы не «прилипают» (Safari закрыл бы низ
+  // сплошной панелью), их ведёт прокрутка: сдвиг 82% = 100% «стоим на месте» минус 18% «уходим вверх»
+  if (moving && native) $$('.panel').forEach((p, i, a) => { if (a[i + 1]) p.animate({ transform: ['none', 'translateY(82%)'] }, { fill: 'both', timeline: new ViewTimeline({ subject: p, axis: 'block' }), rangeStart: 'exit-crossing 0%', rangeEnd: 'exit-crossing 100%' }); });
   else if (moving) { const ps = $$('.panel'); let busy = 0, was = ps.map(() => 0);
-    const lift = () => { busy = 0; ps.forEach((p, i) => { const n = ps[i + 1]; if (!n) return; const t = +clamp(1 - n.getBoundingClientRect().top / innerHeight).toFixed(3); if (t !== was[i]) { was[i] = t; p.style.transform = t ? `translate3d(0,${-18 * t}%,0)` : ''; } }); };
+    const lift = () => { busy = 0; ps.forEach((p, i) => { const n = ps[i + 1]; if (!n) return; const t = +clamp((scrollY - p.offsetTop) / p.offsetHeight).toFixed(3); if (t !== was[i]) { was[i] = t; p.style.transform = t ? `translate3d(0,${82 * t}%,0)` : ''; } }); };
     addEventListener('scroll', () => { if (!busy) { busy = 1; requestAnimationFrame(lift); } }, { passive: true }); addEventListener('resize', lift); lift(); }
-  seen($('#fire'), v => $('#fire').classList.toggle('fire-on', v), '10% 0px');
-  drive($('#fire'), () => [[$('.track'), [{ transform: 'translateX(0)' }, { transform: `translateX(${$('.pin', $('#fire')).clientWidth - $('.track').offsetWidth}px)` }]], [$('.cloth.back'), [{ transform: 'translateX(0)' }, { transform: `translateX(${$('.pin', $('#fire')).clientWidth - $('.cloth.back').offsetWidth}px)` }]]]);
-  // на телефоне «Огонь» листается и пальцем вбок: движение по горизонтали прокручивает страницу
-  { let x0, y0, side; const pin = $('.pin', $('#fire'));
-    pin.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; side = null; }, { passive: true });
-    pin.addEventListener('touchmove', e => { const x = e.touches[0].clientX, y = e.touches[0].clientY; side ??= Math.abs(x - x0) > Math.abs(y - y0); if (side) { scrollBy({ top: (x0 - x) / 1.5, behavior: 'instant' }); x0 = x; } }, { passive: true }); }
+
+  // Огонь: лента листается вбок пальцем, колесом или стрелками, шёлк едет за ней. Пламя рисуется под ширину экрана
+  { const sec = $('#fire'), row = $('.pf-row', sec), lis = $$('li', row), silk = $('.pf-silk', sec), count = $('.pf-ui span', sec), [back, fwd] = $$('.pf-ui button', sec), n = lis.length;
+    const mid = l => l.offsetLeft + l.offsetWidth / 2;
+    const cur = () => { if (row.scrollLeft < 8) return 0; if (row.scrollLeft > row.scrollWidth - row.clientWidth - 8) return n - 1; const m = row.scrollLeft + row.clientWidth / 2; return lis.reduce((b, l, i) => Math.abs(mid(l) - m) < Math.abs(mid(lis[b]) - m) ? i : b, 0); };
+    let busy = 0; const mark = () => { busy = 0; const t = row.scrollLeft / Math.max(1, row.scrollWidth - row.clientWidth); count.textContent = n ? `${cur() + 1} / ${n}` : ''; back.disabled = row.scrollLeft < 8; fwd.disabled = row.scrollLeft > row.scrollWidth - row.clientWidth - 8; silk.style.transform = `translate3d(${-t * Math.max(0, silk.offsetWidth - sec.clientWidth)}px,0,0)`; };
+    row.addEventListener('scroll', () => { if (!busy) { busy = 1; requestAnimationFrame(mark); } }, { passive: true });
+    // идём к следующему месту, где лента действительно сдвинется: на широком экране первые картины уже левее середины
+    const step = d => { const max = row.scrollWidth - row.clientWidth, at = [0, ...lis.map(l => clamp(mid(l) - row.clientWidth / 2, 0, max)), max], to = d > 0 ? at.find(x => x > row.scrollLeft + 4) : at.findLast(x => x < row.scrollLeft - 4); if (to !== undefined) row.scrollTo({ left: to, behavior: calm ? 'instant' : 'smooth' }); };
+    back.onclick = () => step(-1); fwd.onclick = () => step(1); addEventListener('load', mark); addEventListener('resize', mark);
+    const flames = () => { // языки разной высоты; нижний слой уходит в цвет следующего порога, поэтому ровной линии нет
+      let seed = 7; const rnd = (a, b) => a + (seed = seed * 16807 % 2147483647) / 2147483647 * (b - a), W = Math.max(360, sec.clientWidth), H = 240;
+      const paths = [['#ffd25a', 1, 64], ['#ffac2e', .82, 52], ['#fb6c22', .64, 44], ['#f66a35', .42, 38]].map(([c, k, st], li) => {
+        const m = Math.ceil(W / st) + 1, w = W / m; let d = `M0 ${H} L0 ${H - 34 * k}`, x = 0;
+        for (let i = 0; i < m; i++) { const h = H * k * rnd(.4, 1), bend = rnd(-.5, .9) * w, tx = x + w * .5 + bend, x1 = x + w, low = H - H * k * rnd(.12, .26);
+          d += ` C${x + w * .7} ${H - h * .3},${x - w * .05 + bend * .2} ${H - h * .6},${tx} ${H - h} C${tx - w * .1} ${H - h * .66},${x1 + w * .35} ${H - h * .5},${x1} ${low}`; x = x1; }
+        return `<path class="f${li}" d="${d} L${W} ${H}Z" fill="${c}"/>`; }).join('');
+      $('.flames', sec)?.remove(); sec.insertAdjacentHTML('beforeend', `<svg class="flames" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${paths}</svg>`);
+    };
+    let wide = innerWidth; addEventListener('resize', () => { if (innerWidth !== wide) { wide = innerWidth; flames(); } }); flames();
+    seen(sec, v => sec.classList.toggle('fire-on', v), '10% 0px');
+  }
+
+  // Держим элемент на экране, пока прокручивается его раздел. Отсчёт в долях самого раздела, высота окна (она меняется вместе с панелью Safari) не участвует
+  let held = null, stay = 0;
+  function hold(pin, H, dist) {
+    held?.cancel(); const sec = pin.parentElement, frames = [{ transform: 'translate3d(0,0,0)', offset: 0 }, { transform: `translate3d(0,${dist}px,0)`, offset: dist / H }, { transform: `translate3d(0,${dist}px,0)`, offset: 1 }];
+    if (native) { held = pin.animate(frames, { fill: 'both', timeline: new ViewTimeline({ subject: sec, axis: 'block' }), rangeStart: 'exit-crossing 0%', rangeEnd: 'exit-crossing 100%' }); return; }
+    const move = () => { pin.style.transform = `translate3d(0,${clamp(scrollY - sec.offsetTop, 0, dist)}px,0)`; };
+    removeEventListener('scroll', stay); stay = move; addEventListener('scroll', stay, { passive: true }); move();
+  }
 
   // Воздух: пролетаем сквозь картину. В ней раскрывается проём (арка моста, небо, ладони), за ним уже стоит следующая.
   // Ближняя картина растёт и проходит мимо, дальняя едва приближается. Проёмы вырезаны заранее, работает только сдвиг, масштаб и прозрачность
@@ -64,7 +90,10 @@ if (js) {
   };
   const inside = (P, x, y) => { let r = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > y) !== (P[j][1] > y) && x < (P[j][0] - P[i][0]) * (y - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) r = !r; return r; };
   const at = drive(air, () => {
+    // Кадр стоит на месте, пока идёт зал. Не «прилипает»: прилипший слой во весь экран Safari закрывает сплошными панелями
+    const pin = $('.pin', air), H = air.offsetHeight, dist = Math.max(0, H - pin.offsetHeight);
     const out = [];
+    hold(pin, H, dist);
     // картины, до которых ещё не долетели или которые уже прошли, стоят за краем экрана и не рисуются
     layers.forEach((l, i) => {
       const g = place(l), s0 = i ? REST : 1, T = [], far = 'translate(-101%,0px) scale(1)';
@@ -115,36 +144,6 @@ if (js) {
   $('#fly').onclick = () => glide(cur === N - 1 ? $('#water').offsetTop : air.offsetTop + (cur + 1) / U * (air.offsetHeight - innerHeight), cur === N - 1 ? 900 : 2100);
   }
 
-  // Стена «Земли» и блики «Воды» тяжёлые: просим их, когда до зала остаётся пара экранов
-  for (const k of ['water', 'earth']) { const sec = $('#' + k), io = new IntersectionObserver(es => { if (es.at(-1).isIntersecting) { io.disconnect(); sec.classList.add('soon'); } }, { rootMargin: '250% 0px' }); io.observe(sec); }
-  // Вода и Земля: свет на стене движется, только пока зал на экране
-  for (const k of ['water', 'earth']) { const sec = $('#' + k); seen(sec, v => sec.classList.toggle(k + '-on', v), '10% 0px'); }
-// Вода отзывается на движение: за курсором (пальцем) остаётся светлый след, который расходится и гаснет, а блики на стене на миг бегут быстрее, как будто воду повели рукой
-if (moving) {
-  const sec = $('#water'), lit = $('.ride', sec), c = document.createElement('canvas'), g = c.getContext('2d'), K = 3; c.className = 'wake'; c.setAttribute('aria-hidden', 'true'); lit.append(c);
-  let pts = [], raf = 0, rate = 1, want = 1, last = null, W0 = 0, H0 = 0;
-  const fit = () => { W0 = Math.ceil(lit.clientWidth / K); H0 = Math.ceil(lit.clientHeight / K); c.width = W0; c.height = H0; };
-  const drift = () => lit.getAnimations({ subtree: true }).filter(a => a.animationName === 'lw-a');
-  const frame = now => {
-    raf = 0; g.clearRect(0, 0, W0, H0); pts = pts.filter(p => now - p.t < 2200);
-    for (let i = 1; i < pts.length; i++) {
-      const a = pts[i - 1], b = pts[i], age = (now - b.t) / 2200, e = 1 - age, w = 8 + 30 * age, ox = (b.y - a.y), oy = -(b.x - a.x), d = Math.hypot(ox, oy) || 1, nx = ox / d * w * .5, ny = oy / d * w * .5, ax = a.x / K, ay = a.y / K, bx = b.x / K, by = b.y / K;
-      g.lineCap = 'round';
-      for (const s of [-1, 1]) { g.lineWidth = w * .55; g.strokeStyle = `rgba(3,38,48,${.13 * e * e})`; g.beginPath(); g.moveTo(ax + nx * s, ay + ny * s); g.lineTo(bx + nx * s, by + ny * s); g.stroke(); }
-      for (const [k, al] of [[1, .06], [.62, .09], [.3, .14]]) { g.lineWidth = w * k; g.strokeStyle = `rgba(214,248,242,${al * e * e})`; g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.stroke(); }
-      g.lineWidth = Math.max(1, w * .08); g.strokeStyle = `rgba(255,255,255,${.5 * e * e * e})`; for (const s of [-.8, .8]) { g.beginPath(); g.moveTo(ax + nx * s, ay + ny * s); g.lineTo(bx + nx * s, by + ny * s); g.stroke(); }
-    }
-    rate += (want - rate) * .08; want += (1 - want) * .04; const an = drift(); if (an.length && Math.abs(rate - an[0].playbackRate) > .02) an.forEach(x => x.updatePlaybackRate(rate));
-    if (pts.length || Math.abs(rate - 1) > .03) raf = requestAnimationFrame(frame); else { an.forEach(x => x.updatePlaybackRate(1)); rate = want = 1; }
-  };
-  const move = e => {
-    if (!sec.classList.contains('water-on')) return; if (!W0) fit(); const r = lit.getBoundingClientRect(), now = performance.now();
-    for (const q of e.getCoalescedEvents?.() || [e]) { const x = q.clientX - r.left, y = q.clientY - r.top; if (last) want = Math.min(7, want + Math.hypot(x - last.x, y - last.y) * .02); const p = { x, y, t: now }; if (!last || Math.hypot(x - last.x, y - last.y) > 7) { pts.push(p); last = p; } }
-    if (pts.length > 160) pts.splice(0, pts.length - 160); if (!raf) raf = requestAnimationFrame(frame);
-  };
-  sec.addEventListener('pointermove', move, { passive: true }); sec.addEventListener('pointerleave', () => { last = null; }); addEventListener('resize', () => { W0 = 0; });
-}
-
   // Подпись пишется один раз, когда до неё дошли
   const ps = $$('#sig path'), ls = ps.map(p => p.getTotalLength()), sum = ls.reduce((a, b) => a + b); if (moving) ps.forEach((p, i) => { p.style.strokeDasharray = ls[i]; p.style.strokeDashoffset = ls[i]; });
   const io = new IntersectionObserver(e => { if (!e.at(-1).isIntersecting) return; io.disconnect(); if (!moving) return; let t = 0;
@@ -178,26 +177,26 @@ if (location.hash.length > 1) document.getElementById(location.hash.slice(1))?.s
 }
 
 // Панели браузера идут за залом. Safari берёт их цвет с фиксированных полосок у краёв экрана (смену фона страницы после загрузки он не замечает), остальные браузеры с theme-color
-const edges = ['top', 'bot'].map(k => { const i = document.createElement('i'); i.className = 'edge ' + k; i.setAttribute('aria-hidden', 'true'); document.body.append(i); return i; });
-const ground = (c, pinned = true) => {
+const edges = ['top'].map(k => { const i = document.createElement('i'); i.className = 'edge ' + k; i.setAttribute('aria-hidden', 'true'); document.body.append(i); return i; });
+const ground = c => {
   for (const e of [root, document.body, ...edges]) e.style.backgroundColor = c; $('meta[name=theme-color]').content = c;
   // Safari перечитывает цвет, только когда полоска появляется заново: прячем её на два кадра
-  edges.forEach(e => e.hidden = true); requestAnimationFrame(() => requestAnimationFrame(() => { edges[0].hidden = false; edges[1].hidden = !pinned; }));
+  edges.forEach(e => e.hidden = true); requestAnimationFrame(() => requestAnimationFrame(() => { edges[0].hidden = false; }));
 };
 
 // Верхняя строка берёт цвета того, что под ней
 {
-  const bar = $('#bar'), marks = $$('[data-ink]'), GROUND = { plan: '#ffd45c', fire: '#ffa152', air: '#2b1826', water: '#0a3a45' }; let was = '', under = null, shade = 0;
+  const bar = $('#bar'), marks = $$('[data-ink]'), GROUND = { plan: '#ffd45c', air: '#2b1826' }; let was = '', under = null, shade = 0;
   // Пока раздел стоит на месте, строка прозрачна. Когда его содержимое проезжает под ней, она получает цвет раздела
-  const veil = () => { if (!under) return; const r = under.getBoundingClientRect(), H = innerHeight, gone = under.id === 'fire' || under.id === 'air' ? H - r.bottom : -r.top, v = under.classList.contains('panel') ? +clamp((scrollY - 4) / 40).toFixed(2) : under.dataset.bg ? 1 : +clamp((gone / H - .02) / .06).toFixed(2); if (v !== shade) bar.style.setProperty('--v', shade = v); if (innerWidth === wide) spot = [under, -r.top / Math.max(1, r.height - innerHeight)]; };
+  const veil = () => { if (!under) return; const r = under.getBoundingClientRect(), H = innerHeight, gone = under.id === 'air' ? H - r.bottom : -r.top, v = under.classList.contains('panel') ? +clamp((scrollY - 4) / 40).toFixed(2) : under.dataset.bg ? 1 : +clamp((gone / H - .02) / .06).toFixed(2); if (v !== shade) bar.style.setProperty('--v', shade = v); if (innerWidth === wide) spot = [under, -r.top / Math.max(1, r.height - innerHeight)]; };
   // повернули телефон: остаёмся у той же картины
   let spot = null, wide = innerWidth;
-  matchMedia('(orientation:portrait)').addEventListener('change', () => { const to = spot; setTimeout(() => { wide = innerWidth; if (!to) return; const [e, k] = to, i = $$('.panel').indexOf(e); scrollTo({ top: i < 0 ? e.offsetTop + k * Math.max(1, e.offsetHeight - innerHeight) : i * innerHeight, behavior: 'instant' }); }, 160); });
+  matchMedia('(orientation:portrait)').addEventListener('change', () => { const to = spot; setTimeout(() => { wide = innerWidth; if (!to) return; const [e, k] = to, i = $$('.panel').indexOf(e); scrollTo({ top: i < 0 ? e.offsetTop + k * Math.max(1, e.offsetHeight - innerHeight) : e.offsetTop, behavior: 'instant' }); }, 160); });
   addEventListener('resize', () => setTimeout(() => { wide = innerWidth; }, 400));
   addEventListener('scroll', () => requestAnimationFrame(veil), { passive: true });
   const paint = () => { const y = innerHeight * .0425, s = marks.findLast(m => { const r = m.getBoundingClientRect(); return r.top <= y && r.bottom > y; }); if (!s) return;
     const id = s.closest('section').id, now = id + s.dataset.ink + s.dataset.bg + s.dataset.g; if (now === was) return; was = now;
-    bar.style.color = s.dataset.ink; const g = s.dataset.bg || s.dataset.g || GROUND[id]; bar.style.setProperty('--g', g); ground(g, s.matches('.panel') || id === 'fire' || id === 'air'); under = s; veil(); $$('#halls a').forEach(a => a.hash === '#' + id ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')); };
+    bar.style.color = s.dataset.ink; const g = s.dataset.bg || s.dataset.g || GROUND[id]; bar.style.setProperty('--g', g); ground(g); under = s; veil(); $$('#halls a').forEach(a => a.hash === '#' + id ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')); };
   // считаем только в миг, когда под строкой сменился раздел, и когда изменился размер окна
   const io = new IntersectionObserver(paint, { rootMargin: '-4% 0px -95.5% 0px' });
   new ResizeObserver(paint).observe($('.panel')); addEventListener('resize', paint); addEventListener('load', paint); addEventListener('scrollend', paint);

@@ -1,7 +1,7 @@
 /* «Стихии». Движутся только готовые слои: сдвиг, масштаб, прозрачность. Картины эффектов не получают. */
 :root{color-scheme:light;--pad:clamp(18px,3.4vw,56px);--f:'Oranienbaum',Georgia,serif;--fh:'Cormorant Garamond','Oranienbaum',Georgia,serif;--tip:image-set(url(img/cur-a1.png) 1x,url(img/cur-a2.png) 2x) 5 5;--mini:image-set(url(img/cur-b1.png) 1x,url(img/cur-b2.png) 2x) 3 3;--near:image-set(url(img/cur-c1.png) 1x,url(img/cur-c2.png) 2x) 2 2}
 *{box-sizing:border-box;min-width:0}
-html{-webkit-text-size-adjust:100%;cursor:var(--tip),var(--mini),auto}.panel,#plan,.pin,#water,#earth,#who,#room,#end{cursor:var(--tip),var(--mini),auto}.brush{position:absolute;left:0;top:0;width:60px;height:60px;max-width:none;z-index:4!important;opacity:0;pointer-events:none}
+html{-webkit-text-size-adjust:100%;cursor:var(--tip),var(--mini),auto}.panel,#plan,.pin,#fire,#water,#earth,#who,#room,#end{cursor:var(--tip),var(--mini),auto}.brush{position:absolute;left:0;top:0;width:60px;height:60px;max-width:none;z-index:4!important;opacity:0;pointer-events:none}
 html{background:#f5a524}.wait body{visibility:hidden}
 body{margin:0;overflow-x:clip;font:500 19px/1.5 'Ysabeau Office',Candara,system-ui,sans-serif;background:#f5a524;color:#3b0f2b;font-variant-numeric:lining-nums}
 h1,h2,h3,p,figure,ul,ol{margin:0;padding:0}ul,ol{list-style:none}
@@ -14,9 +14,9 @@ svg{fill:none;stroke:currentColor;stroke-width:2}
 section{position:relative}
 /* краска: всегда под картинами и текстом */
 .paint{position:absolute;left:0;top:0;width:100%;z-index:0;pointer-events:none}
-.panel>:not(.paint),#plan>:not(.paint),#fire .pin>:not(.paint),#who>:not(.paint),#end>:not(.paint){z-index:1}#plan>*,#who>:not(.paint),#end>:not(.paint){position:relative}#plan>.paint{position:absolute}#who,#end{overflow:hidden}#earth{overflow:clip}
+.panel>:not(.paint),#plan>:not(.paint),#who>:not(.paint),#end>:not(.paint){z-index:1}#plan>*,#who>:not(.paint),#end>:not(.paint){position:relative}#plan>.paint{position:absolute}#who,#end{overflow:hidden}
 
-.edge{position:fixed;/* касания не отключать: иначе Safari полоску не видит */left:0;right:0;height:6px;z-index:11}.edge.top{top:0}.edge.bot{bottom:0}
+.edge{position:fixed;/* касания не отключать: иначе Safari полоску не видит */left:0;right:0;height:6px;z-index:11}.edge.top{top:0}
 @media(hover:hover){.edge{display:none}}
 #bar{position:fixed;z-index:10;inset:0 0 auto;display:flex;align-items:center;gap:clamp(14px,3vw,52px);padding:6px var(--pad)}
 #bar::before{content:"";position:absolute;z-index:-1;inset:0 0 -14px;background:linear-gradient(var(--g,transparent) 60%,transparent);opacity:var(--v,0);pointer-events:none}#bar .es{width:74px}#bar a{display:flex;align-items:center;min-height:48px;text-decoration:none;font-weight:600}
@@ -27,7 +27,7 @@ section{position:relative}
 @media(hover:hover){#halls a:hover,.rest a:hover{text-decoration:underline;text-underline-offset:7px;text-decoration-thickness:2px}}
 
 /* главная: полотна накрывают друг друга, это обычная прокрутка */
-.panel{position:sticky;top:0;height:100svh;overflow:hidden;background:var(--bg);color:var(--ink)}
+.panel{position:relative;height:100svh;overflow:hidden;background:var(--bg);color:var(--ink)}
 .pic{position:absolute;right:7vw;top:53%;transform:translateY(-50%);width:min(46vw,78svh*var(--a));aspect-ratio:var(--a);background:var(--k);box-shadow:0 .9vw 2.4vw #0000004d,0 2px 5px #0003}
 .pic,.paint{will-change:transform}.pic img{width:100%;height:100%}
 .say{position:absolute;left:var(--pad);bottom:clamp(24px,7svh,72px);width:min(41vw,760px)}
@@ -46,7 +46,7 @@ section{position:relative}
 .enter #plan>:not(.map),.enter #bar{opacity:0}.enter .map{opacity:0!important;transition:none}#dive{position:fixed;z-index:30;max-width:none;object-fit:cover;pointer-events:none;will-change:transform}::view-transition-group(root){animation:none}::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
 
 
-.pin{position:relative;height:100svh;overflow:auto hidden}.js .pin{position:sticky;top:0;overflow:hidden}
+.pin{position:relative;height:100svh;overflow:auto hidden}.js .pin{position:relative;overflow:hidden;will-change:transform}
 
 
 /* воздух */
@@ -100,17 +100,16 @@ footer{grid-column:1/-1;display:flex;justify-content:space-between;align-items:e
  .say{width:auto;right:18px;bottom:18px}.say h1{font-size:min(23.6vw,13.6svh)}.say h2{font-size:min(16vw,9.5svh)}.say p{margin:10px 0 14px;font-size:18px;line-height:1.3} #plan{--s:min(100vw - 36px,47svh);grid-template:auto auto auto auto/1fr 1fr;align-content:center;padding:62px 18px 20px;gap:10px 12px}#plan>p{font-size:18px;line-height:1.28;margin:0}
  .map{grid-area:3/1/4/3;width:var(--s);justify-self:center}.door b{font-size:min(16.6vw,9.6svh)}.door i{display:none}.door span{margin-top:4px;font-size:16px;line-height:1.2}
  .d-fire,.d-water{grid-column:1;text-align:left}.d-air,.d-earth{grid-column:2;text-align:right}.d-fire,.d-air{grid-row:2;align-self:end}.d-water,.d-earth{grid-row:4;align-self:start}
- #fire{--u:.66svh;--tt:17svh}#fire .intro h2{font-size:min(39vw,35*var(--u))}#fire .intro{top:calc(28*var(--u))}#fire b{font-size:22px;margin-top:8px}
  .js .sign{bottom:108px}.sign h3{font-size:clamp(40px,13.4vw,72px)}.sign.hall h2{font-size:33vw}.sign p{font-size:18px}
  .js #fly{left:18px;right:auto;bottom:18px;flex-direction:row-reverse}#fly .o{width:68px;height:68px}
- .wall{display:grid;gap:36px}.row{display:grid;gap:40px}.head h2{font-size:33vw}.hang a b{font-size:20px}
+ .hang a b{font-size:20px}
  .who,#end{grid-template-columns:minmax(0,1fr)}#end nav{align-self:start}
  .road{overflow-x:auto;justify-content:flex-start;scroll-snap-type:x proximity;scroll-padding:18px;scrollbar-width:none}.road li{width:auto;scroll-snap-align:start}.road li a{width:calc(56vw*var(--a))}
  #end{grid-template-rows:auto 1fr auto}#end h2{font-size:clamp(54px,17vw,96px)}
  #view[open]{display:block}.v-pic{height:auto;padding:70px 0 0}.v-pic img{width:min(100%,60dvh*var(--a));box-shadow:none}.v-txt{padding:10px 18px 28px}.near .v-nav button{background:#24181bd9}
 }
 /* телефон: влево-вправо палец пишет мазок на фоне, вверх-вниз по-прежнему листает страницу */
-@media (hover:none){.js .panel,.js #plan,.js #fire .pin,.js #earth,.js #who,.js #end{touch-action:pan-y pinch-zoom}}
+@media (hover:none){.js .panel,.js #plan,.js #earth,.js #who,.js #end{touch-action:pan-y pinch-zoom}}
 
 /* окно картины: цвет разливается от места картины, живой фон, свои указатели */
 @property --k{syntax:'<color>';inherits:true;initial-value:#444}
@@ -141,119 +140,6 @@ footer{grid-column:1/-1;display:flex;justify-content:space-between;align-items:e
 
 .layer .mv{position:absolute;inset:0;will-change:transform}
 
-/*HALLS*/
-/* ===== Залы. Каждый освещает своя стихия: огонь очагом, вода бликами на стене, земля солнцем сквозь листву, воздух небом.
-   Свет лежит на стене вокруг картин. Картины над ним и чистые: на них нет ни света, ни движения. ===== */
-/* Свет едет вместе с залом, но не «прилипает»: прилипший слой во весь экран Safari закрывает сплошными панелями */
-.lit{position:absolute;inset:0;overflow:clip;container-type:size;pointer-events:none;z-index:0}
-.ride{position:sticky;top:0;height:100svh;overflow:hidden}
-#water,#earth{position:relative;view-timeline:--hall block}
-@supports (animation-timeline:view()){.ride{position:relative;animation:ride linear both;animation-timeline:--hall;animation-range:contain 0% contain 100%}}
-@keyframes ride{to{transform:translate3d(0,calc(100cqh - 100%),0)}}
-.lit i,.hearth i,.embers i{position:absolute;display:block}
-#water>:not(.lit),#earth>:not(.lit){position:relative;z-index:1}
-html:not(.js) .lit,.calm .lit i:not(.sun){animation:none!important}
-
-/* огонь */
-#fire{--u:.86svh;--tt:7svh;background:#1d040b;color:#ffe3c2}
-.js #fire{height:calc(100svh + (var(--L)*var(--u) - 100vw)/1.5)}
-#fire .pin{background:linear-gradient(#17030a,#350a12 55%,#5a170f)}
-.track{position:absolute;left:0;top:var(--tt);width:calc(var(--L)*var(--u));height:calc(100*var(--u))}
-.js .track{will-change:transform}
-#fire .intro{position:absolute;left:var(--pad);top:calc(21*var(--u))}
-#fire .intro h2{font-size:calc(35*var(--u));line-height:.9;letter-spacing:-.03em;margin-left:-.04em;color:#ffe9d0;text-shadow:0 0 calc(10*var(--u)) #ff7a2e40}
-#fire .intro p{margin-top:calc(4*var(--u));font-size:clamp(20px,1.7vw,26px);max-width:24ch;line-height:1.35}
-#fire li{position:absolute;left:calc(var(--x)*var(--u));top:calc(var(--y)*var(--u));width:calc(var(--w)*var(--u))}
-#fire li a{display:block;position:relative;text-decoration:none}
-#fire li img{width:100%;height:calc(60*var(--u));background:var(--k);box-shadow:0 8px 22px #0009}
-/* каждая картина чуть светит на стену своим цветом, как свеча рядом */
-#fire li a::before{content:"";position:absolute;z-index:-1;inset:-12% -26% -18%;background:radial-gradient(closest-side,color-mix(in srgb,var(--k) 38%,#ff8a3d),#ff8a3d00);opacity:.42}
-#fire b{display:block;margin-top:calc(1.8*var(--u));font:italic 360 calc(4.8*var(--u))/1 var(--fh);color:#ffe9d6;white-space:nowrap}
-#fire small{display:block;margin-top:.5em;font-size:max(14px,calc(2.1*var(--u)));opacity:.7;letter-spacing:.02em}
-.hearth{position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
-.hearth i{bottom:-34%;border-radius:50%;will-change:transform,opacity}
-.hearth i:nth-child(1){left:-12%;width:72%;height:96%;background:radial-gradient(closest-side,#ff7a2ed0,#d8401f60 48%,#0000)}
-.hearth i:nth-child(2){left:30%;width:80%;height:110%;background:radial-gradient(closest-side,#ffa24acc,#f0602a50 48%,#0000)}
-.hearth i:nth-child(3){right:-16%;width:72%;height:92%;background:radial-gradient(closest-side,#ff6a3acc,#c7301f66 48%,#0000)}
-.embers{position:absolute;inset:0;overflow:hidden;pointer-events:none}
-.embers i{left:var(--x);bottom:-3svh;width:var(--s);height:var(--s);border-radius:50%;background:radial-gradient(#fff0c8,#ffb15a 42%,#ff6a2a00 72%);box-shadow:0 0 calc(var(--s)*3) #ff8a3d99;opacity:0;will-change:transform,opacity}
-.js:not(.calm) .fire-on .hearth i{animation:hearth 7.4s ease-in-out infinite alternate}
-.js:not(.calm) .fire-on .hearth i:nth-child(2){animation-duration:9.1s;animation-delay:-3s}
-.js:not(.calm) .fire-on .hearth i:nth-child(3){animation-duration:8.2s;animation-delay:-5s}
-.js:not(.calm) .fire-on .embers i{animation:ember var(--d) linear var(--t) infinite}
-.js:not(.calm) .fire-on li a::before{animation:breathe var(--bd,6s) ease-in-out var(--bt,0s) infinite alternate}
-#fire li:nth-child(3n+1){--bd:5.3s;--bt:-1s}#fire li:nth-child(3n+2){--bd:7.1s;--bt:-3s}#fire li:nth-child(3n){--bd:6.2s;--bt:-2s}
-.calm .embers{display:none}
-@keyframes hearth{0%{opacity:.55;transform:scale(.96) translate3d(0,2%,0)}55%{opacity:.92}100%{opacity:.72;transform:scale(1.06) translate3d(0,-2%,0)}}
-@keyframes breathe{from{opacity:.3;transform:scale(.97)}to{opacity:.55;transform:scale(1.03)}}
-@keyframes ember{0%{transform:translate3d(0,0,0);opacity:0}10%{opacity:var(--o)}62%{opacity:calc(var(--o)*.7)}100%{transform:translate3d(var(--dx),-112svh,0);opacity:0}}
-
-/* вода */
-#water{background:#082f3a;color:#dff5ec;padding-bottom:clamp(90px,16svh,220px)}
-#water .ride{background:radial-gradient(ellipse 90% 70% at 18% 0%,#1d7d8690,#0000 72%),radial-gradient(ellipse 80% 60% at 92% 100%,#0e5a6690,#0000 72%),linear-gradient(#0b4854,#072c37)}
-.lw{background-repeat:repeat;will-change:transform}
-.lw.a{--T:640px;left:0;top:0;width:calc(100% + var(--T));height:calc(100% + var(--T));background-image:url(img/lw-a.webp);background-size:var(--T) var(--T);opacity:.62}
-.lw.b{inset:-90px;background-image:url(img/lw-b.webp);background-size:980px 980px;opacity:.45}
-.js #water:not(.soon) .lw,.js #earth:not(.soon){background-image:none}
-.js:not(.calm) .water-on .lw.a{animation:lw-a 80s linear infinite}
-.js:not(.calm) .water-on .lw.b{animation:lw-b 21s ease-in-out infinite alternate,lw-p 13s ease-in-out -4s infinite alternate}
-@keyframes lw-a{to{transform:translate3d(calc(var(--T)*-1),calc(var(--T)*-1),0)}}
-@keyframes lw-b{0%{transform:translate3d(-50px,30px,0) scale(1)}50%{transform:translate3d(10px,-20px,0) scale(1.025)}100%{transform:translate3d(52px,24px,0) scale(1.01)}}
-@keyframes lw-p{from{opacity:.28}to{opacity:.55}}
-.w-head{min-height:100svh;display:grid;align-content:center;padding:clamp(90px,14svh,140px) var(--pad) clamp(40px,8svh,90px)}
-.w-head h2{font-size:min(30vw,52svh);line-height:.82;letter-spacing:-.025em;margin-left:-.03em;color:#e8fbf3;text-shadow:0 0 60px #6fe0d040}
-.w-head p{margin-top:clamp(18px,3svh,34px);max-width:30ch;font-size:clamp(20px,1.7vw,26px);line-height:1.35}
-#flow{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:clamp(8px,1.4vw,24px);row-gap:clamp(70px,14svh,160px);padding:clamp(20px,4svh,60px) var(--pad) 0}
-.w-it{grid-column:var(--c)/span var(--n)}
-.w-it a{display:block;width:min(100%,calc(76svh*var(--a)));text-decoration:none;color:inherit}
-.w-it:nth-child(odd) a,.w-it:nth-child(odd) .cap{margin-right:auto}
-.w-it:nth-child(even) a,.w-it:nth-child(even) .cap{margin-left:auto}.w-it:nth-child(even) .cap{text-align:right}
-.w-it img{width:100%;height:auto;aspect-ratio:var(--a);background:var(--k);box-shadow:0 34px 60px -26px #021a22d0,0 4px 12px #0005}
-.cap{margin-top:clamp(14px,2.4svh,26px);max-width:44ch}
-.cap h3{font:italic 330 clamp(36px,4.6vw,76px)/.95 var(--fh);letter-spacing:-.015em;color:#e8fbf3}
-.cap p{margin-top:10px;font-size:clamp(17px,1.35vw,21px);line-height:1.35;opacity:.9}
-.cap small{display:block;margin-top:8px;font-size:16px;letter-spacing:.03em;opacity:.9}
-.w-it .cap{text-shadow:0 0 3px #04272f,0 0 12px #04272f,0 0 26px #04272f}/* блики проходят под подписью: тень держит буквы читаемыми */
-/* подпись плывёт чуть медленнее картины: так появляется глубина (без скрипта, считает браузер) */
-@supports (animation-timeline:view()){.js:not(.calm) .w-it .cap{animation:cap-drift linear both;animation-timeline:view();animation-range:cover 0% cover 100%}}
-@keyframes cap-drift{from{transform:translate3d(0,6svh,0)}to{transform:translate3d(0,-6svh,0)}}
-
-/* земля: стена из утрамбованной глины, свет из окна идёт по ней, пока вы идёте вдоль картин */
-#earth{background:#c9a06c url(img/clay.webp) 0 0/1000px auto;color:#2e1c10;padding:clamp(84px,10vw,150px) var(--pad) clamp(90px,10vw,160px);overflow:clip}
-#earth .lit i{inset:0;will-change:transform,opacity}
-#earth .lit .win{inset:auto;left:-4vw;top:-4svh;width:min(64vw,92svh*.78);height:min(82svh,64vw/.78);background:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20640%20820'%3E%3Cdefs%3E%3Cfilter%20id='b'%20x='-10%25'%20y='-10%25'%20width='120%25'%20height='120%25'%3E%3CfeGaussianBlur%20stdDeviation='7'/%3E%3C/filter%3E%3C/defs%3E%3Cg%20fill='%23fff3d2'%20filter='url%28%23b%29'%3E%3Cpath%20d='M120%2020H296L250%20380H66Z'/%3E%3Cpath%20d='M318%2020H520L470%20380H272Z'/%3E%3Cpath%20d='M60%20402H244L196%20790H8Z'/%3E%3Cpath%20d='M266%20402H464L416%20790H218Z'/%3E%3C/g%3E%3C/svg%3E") 0 0/100% 100% no-repeat;opacity:.5}
-#earth .lit .dawn{background:linear-gradient(105deg,#b9d3ea 0,#b9d3ea00 72%);opacity:.34}
-#earth .lit .dusk{background:linear-gradient(255deg,#ff8a3a 0,#ff8a3a00 78%),linear-gradient(0deg,#b8431c55,#0000 55%);opacity:0}
-@supports (animation-timeline:view()){
- .js:not(.calm) #earth{view-timeline:--day block,--hall block}
- .js:not(.calm) #earth .win{animation:sun linear both;animation-timeline:--day;animation-range:cover 0% cover 100%}
- .js:not(.calm) #earth .dawn{animation:dawn linear both;animation-timeline:--day;animation-range:cover 0% cover 55%}
- .js:not(.calm) #earth .dusk{animation:dusk linear both;animation-timeline:--day;animation-range:cover 35% cover 100%}
-}
-@keyframes sun{from{transform:translate3d(0,-6svh,0) scale(.92);opacity:.5}50%{opacity:.62}to{transform:translate3d(30vw,46svh,0) scale(1.18);opacity:.42}}
-@keyframes dawn{from{opacity:.4}to{opacity:0}}
-@keyframes dusk{from{opacity:0}to{opacity:.34}}
-.head{display:flex;align-items:flex-end;justify-content:space-between;gap:24px clamp(24px,6vw,100px);flex-wrap:wrap;margin-bottom:clamp(40px,6vw,90px)}
-.head h2{font-size:min(23vw,52svh);line-height:.8;letter-spacing:-.03em;margin-left:-.03em;color:#3a2412}.head p{max-width:30ch;font-size:clamp(19px,1.6vw,25px);line-height:1.35}
-.wall{display:grid;gap:clamp(56px,8vw,130px)}
-.row{display:flex;align-items:flex-start;gap:clamp(20px,3.2vw,56px);width:var(--rw,100%)}
-.row.l{margin-right:auto}.row.r{margin-left:auto}.row.c{margin-inline:auto}
-.pc{flex:var(--a) 1 0;min-width:0}
-.pc a{display:block}
-.pc img{width:100%;height:auto;aspect-ratio:var(--a);background:var(--k);box-shadow:1px 2px 3px #3b24106b,12px 20px 28px -14px #3b2410b0;transition:transform .6s cubic-bezier(.2,.7,.2,1)}
-@media(hover:hover){.pc a:hover img{transform:translate3d(-3px,-4px,0)}}
-.pc figcaption{margin-top:16px;display:flex;gap:12px;align-items:baseline;font:italic 400 clamp(22px,1.9vw,31px)/1.1 var(--fh)}
-.pc figcaption b{font:normal 600 13px/1 'Ysabeau Office',sans-serif;letter-spacing:.16em;opacity:.6}
-@media (max-width:760px),(max-width:1100px) and (orientation:portrait){
- .lw.a{--T:420px}.lw.b{background-size:640px 640px}
- .w-head h2{font-size:34vw}
- #flow{display:grid;grid-template-columns:minmax(0,1fr);row-gap:64px}.w-it{grid-column:1}.w-it a{width:100%}.w-it:nth-child(even) .cap{text-align:left;margin-left:0}
- .cap h3{font-size:clamp(34px,10vw,56px)}
- #earth{background-size:700px auto}.row{display:grid;grid-template-columns:minmax(0,1fr);gap:38px;width:100%}.pc{width:min(100%,calc(64svh*var(--a)))}.row .pc:nth-child(even){justify-self:end}#earth .lit .win{width:120vw;height:78svh}
- #fire{--u:.66svh;--tt:17svh}#fire .intro h2{font-size:min(39vw,35*var(--u))}#fire .intro{top:calc(26*var(--u))}#fire b{font-size:22px;margin-top:10px}
- .head h2{font-size:33vw}
-}
-
 /* окно картины: без кругового разлива, фон один */
 .js:not(.calm) #v-bloom2{display:none}
 
@@ -264,7 +150,6 @@ html:not(.js) .lit,.calm .lit i:not(.sun){animation:none!important}
 .gate canvas.ldg{animation:ldg 1.4s ease-out both}@keyframes ldg{from{opacity:0;transform:translateX(-7%)}}
 .gate canvas{position:absolute;inset:0;width:100%;height:100%;display:block;-webkit-mask:linear-gradient(#0000,#000 30%,#000 70%,#0000);mask:linear-gradient(#0000,#000 30%,#000 70%,#0000)}
 
-#water .wake{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
 
 /* примерка: комната в сантиметрах, 1 см = --cm */
 [hidden]{display:none!important}
@@ -322,25 +207,62 @@ html:not(.js) .lit,.calm .lit i:not(.sun){animation:none!important}
 @media(max-width:760px){.who.has-photo{grid-template-columns:minmax(0,1fr)}}
 .has-photo #sig{width:170px;margin-top:28px}
 
-/* огонь: прежняя лента из шёлка на ярком пламени */
-#fire{--u:.86svh;--tt:10svh;background:linear-gradient(#ffa152,#ff8f45 45%,#f66a35);color:#ffe3c2}
-#fire .hearth,#fire .embers,#fire li a::before{display:none}
-#fire .intro{position:absolute;left:var(--pad);top:calc(25*var(--u))}
-#fire .intro h2{font-size:calc(35*var(--u));line-height:.9;letter-spacing:-.03em;margin-left:-.04em}
-#fire li img{width:100%;height:calc(56*var(--u));background:var(--k);box-shadow:0 6px 18px #3a000a80}
-#fire b{display:block;text-shadow:0 0 3px #8e0b14,0 0 7px #8e0b14,0 1px 12px #8e0b14;margin-top:calc(1.4*var(--u));font:italic 400 calc(4.6*var(--u))/1 var(--fh);white-space:nowrap}
-.cloth{position:absolute;max-width:none;pointer-events:none;user-select:none;-webkit-user-drag:none}
-.cloth.main{left:calc(-8*var(--u));top:calc(2*var(--u));width:calc((var(--L) + 14)*var(--u));height:calc(96*var(--u))}
-.cloth.back{left:0;top:calc(var(--tt) + 2*var(--u));width:calc(380*var(--u));height:calc(96*var(--u));opacity:.92}
-.js:not(.calm) .fire-on .cloth.main{animation:sway 8s ease-in-out infinite alternate}
-.js:not(.calm) .fire-on .cloth.back{animation:sway 11s ease-in-out -4s infinite alternate;--sw:2.1}
-@keyframes sway{from{translate:0 calc(var(--sw,1)*-.7svh)}to{translate:0 calc(var(--sw,1)*.7svh)}}
-@media(max-width:760px){#fire{--u:.66svh;--tt:17svh}#fire .intro h2{font-size:min(39vw,35*var(--u))}#fire .intro{top:calc(28*var(--u))}#fire b{font-size:22px;margin-top:8px}}
-#fire .pin{background:none}
-/* когда панель Safari сворачивается, экран выше: залы тянутся до самого низа */
-@supports (height:100lvh){.ride{height:calc(100lvh + 140px)}/* запас под нижней панелью: экран там ниже, чем 100lvh */.js #fire .pin,.js #air .pin{height:100lvh}.js #air .sign,.js #air #fly{margin-bottom:calc(100lvh - 100svh)}}
-/* на узком экране узор бликов крупнее, чтобы не повторялся плиткой */
-@media(max-width:760px){.lw.a{--T:1100px}.lw.b{background-size:1500px 1500px}}
 @media(max-width:350px){#bar a{font-size:16px}}
+
+/* Когда панель Safari сворачивается, экран выше: листы и «Воздух» тянутся до самого низа. Прилипающих слоёв во весь экран нет */
+@supports (height:100lvh){.panel,.js #air .pin{height:100lvh}.panel .say,.js #air .sign,.js #air #fly{margin-bottom:calc(100lvh - 100svh)}}
+/* под нижней панелью Safari экран ещё ниже, чем 100lvh: без запаса там выглядывает край следующего листа */
+@media(hover:none){@supports (height:100lvh){.panel,.js #air .pin{height:calc(100lvh + 100px)}.panel .say,.js #air .sign,.js #air #fly{margin-bottom:calc(100lvh - 100svh + 100px)}}}
+
+/* ===== ОГОНЬ: красная лента, яркий оранжевый, пламя, листание вбок */
+#fire{display:flex;flex-direction:column;background:linear-gradient(#ffb25a,#ff8f45 40%,#f66a35);color:#ffe9d6;overflow:hidden;padding-top:74px}
+.pf-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;padding:6px var(--pad) 0;color:#6a0715}
+.pf-head h2{font-size:clamp(82px,11vw,190px);line-height:.82}.pf-head p{font-size:clamp(17px,1.5vw,23px);max-width:14ch;line-height:1.25;text-align:right}
+.pf-stage{position:relative}
+.pf-silk{position:absolute;left:0;top:-2%;height:104%;width:auto;min-width:260%;max-width:none;pointer-events:none;user-select:none}
+.pf-row{position:relative;display:flex;align-items:center;gap:26px;margin:0;padding:34px calc(var(--pad) + 4px) 30px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity;scrollbar-width:none;overscroll-behavior-x:contain;--h:min(46svh,470px)}
+.pf-row::-webkit-scrollbar{display:none}
+.pf-row li{flex:none;scroll-snap-align:center;width:calc(var(--h)*var(--a))}
+.pf-row a{display:block;text-decoration:none}
+.pf-row img{width:100%;height:var(--h);background:var(--k);box-shadow:0 14px 30px #3a000a99}
+.pf-row b{display:block;margin-top:12px;font:italic 400 26px/1.05 var(--fh);color:#fff1e2;text-shadow:0 0 4px #7c0912,0 0 12px #7c0912,0 0 22px #7c0912}
+.pf-ui{position:relative;z-index:3;display:flex;justify-content:center;align-items:center;gap:18px;margin-top:6px;color:#6a0715;font-weight:700;min-height:52px}
+.pf-ui span{min-width:4em;text-align:center}.pf-ui button:disabled{opacity:.45}html:not(.js) .pf-ui{display:none}
+.pf-ui button{width:52px;height:52px;display:grid;place-items:center;border-radius:50%;background:#ffe3a6;color:#6a0715}.pf-ui svg{width:26px}
+.flames{stroke:none;display:block;width:100%;height:clamp(170px,27svh,280px);margin-top:-50px;position:relative;z-index:2;pointer-events:none;margin-bottom:-1px}
+.flames path{fill-opacity:.95;transform-origin:50% 100%;transform-box:fill-box}.flames .f3{fill-opacity:1}
+.js:not(.calm) .fire-on .flames .f0{animation:lick 3.6s ease-in-out infinite alternate}.js:not(.calm) .fire-on .flames .f1{animation:lick 2.9s ease-in-out -1s infinite alternate}.js:not(.calm) .fire-on .flames .f2{animation:lick 4.3s ease-in-out -2s infinite alternate}
+@keyframes lick{from{transform:scale(1.02,.9) skewX(-2deg)}to{transform:scale(1.04,1.04) skewX(2deg)}}
+
+/* ===== ВОДА: светлее наверху, глубже внизу; каждая картина отражается */
+#water{background:linear-gradient(#bfeee4,#6cc9c4 9%,#1d8f98 26%,#0b5e72 62%,#062f42);color:#dff5ec;padding-bottom:clamp(90px,14svh,190px)}
+#water::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(closest-side,#ffffff26,#0000) 0 0/340px 46px,radial-gradient(closest-side,#00405a2e,#0000) 170px 60px/420px 58px,radial-gradient(closest-side,#bff6ee22,#0000) 60px 120px/260px 34px}
+.w-head{position:relative;padding:96px var(--pad) 26px;color:#05364a}
+.w-head h2{font-size:clamp(90px,14vw,210px);line-height:.82;letter-spacing:-.025em;margin-left:-.03em}.w-head p{margin-top:12px;font-size:clamp(20px,1.7vw,26px)}
+#flow{position:relative;display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;row-gap:56px;padding:0 var(--pad)}
+.w-it{width:min(100%,calc(62svh*var(--a)))}
+.w-it a{display:block}
+.w-it a img{width:100%;height:auto;aspect-ratio:var(--a);background:var(--k);box-shadow:0 2px 6px #0004}
+.mirror{height:clamp(110px,17svh,180px);overflow:hidden;margin-top:3px;-webkit-mask:linear-gradient(#000d,#0000 94%);mask:linear-gradient(#000d,#0000 94%)}
+.mirror img{width:100%;height:auto;aspect-ratio:var(--a);transform:scaleY(-1);filter:blur(2px) saturate(1.2);opacity:.75}
+.cap{position:relative;margin:-56px auto 0;max-width:44ch;text-align:center;text-shadow:0 0 3px #04272f,0 0 12px #04272f,0 0 26px #04272f}
+.cap h3{font:italic 330 clamp(36px,4.6vw,76px)/.95 var(--fh);letter-spacing:-.015em;color:#e8fbf3}
+.cap p{margin-top:10px;font-size:clamp(17px,1.35vw,21px);line-height:1.35}
+.cap small{display:block;margin-top:8px;font-size:16px;letter-spacing:.03em}
+@media(min-width:761px){.w-it{width:min(70%,calc(72svh*var(--a)))}#water::before{background:radial-gradient(closest-side,#ffffff18,#0000) 0 0/620px 70px,radial-gradient(closest-side,#00405a1c,#0000) 310px 110px/760px 90px,radial-gradient(closest-side,#bff6ee14,#0000) 120px 230px/470px 54px}}
+
+/* ===== ЗЕМЛЯ: сад, лес, дом, каждая часть на своей земле */
+#earth{background:#d9b884;color:#2e1c10;padding-top:96px}
+.head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px 40px;flex-wrap:wrap;padding:0 var(--pad);margin-bottom:62px}
+.head h2{font-size:clamp(90px,14vw,210px);line-height:.8;letter-spacing:-.03em;margin-left:-.03em;color:#3a2412}.head p{max-width:30ch;font-size:clamp(19px,1.6vw,25px);line-height:1.35}
+.chap{position:relative;padding:44px var(--pad) 60px}
+.chap::before{content:"";position:absolute;left:0;right:0;top:-34px;height:36px;background:inherit;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 36' preserveAspectRatio='none'%3E%3Cpath d='M0 36V22C30 8 52 28 84 18S130 2 168 16s62 14 98 0 70-6 92 4S385 29 400 22V36Z'/%3E%3C/svg%3E") 0 0/400px 100%;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 36' preserveAspectRatio='none'%3E%3Cpath d='M0 36V22C30 8 52 28 84 18S130 2 168 16s62 14 98 0 70-6 92 4S385 29 400 22V36Z'/%3E%3C/svg%3E") 0 0/400px 100%}
+.c0{background:#6f7f34;color:#fff8e4}.c1{background:#33502f;color:#f0f0d8}.c2{background:#7a4528;color:#ffefd9}
+.chap-h{margin-bottom:22px}.chap-h h3{font:italic 360 clamp(64px,8vw,120px)/.9 var(--fh)}.chap-h p{margin-top:4px}
+.chap-g{display:grid;grid-template-columns:1fr 1fr;gap:18px 12px;align-items:start}
+.pc:first-child{grid-column:1/-1;width:min(100%,calc(60svh*var(--a)));justify-self:center}
+.pc img{box-shadow:0 14px 28px #0007}
+.pc figcaption{margin-top:8px;font:italic 400 clamp(20px,1.9vw,31px)/1.1 var(--fh)}
+@media(min-width:761px){.chap-g{grid-template-columns:1.6fr repeat(4,minmax(0,1fr));gap:28px;align-items:end}.pc:first-child{grid-column:auto;width:100%}}
 
 #zg{display:none!important}

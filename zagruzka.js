@@ -23,7 +23,7 @@ if (js && !/nold/.test(location.search)) { // в режиме «уменьшит
   const LIM = navigator.hardwareConcurrency > 6 ? 8 : 5, waitq = [], pump = () => { while (act() < LIM && waitq.length) waitq.shift()(); };
   const near = el => { const r = el.getBoundingClientRect(); return r.bottom > -innerHeight * .6 && r.top < innerHeight * 1.6; };
   // Видна ли картина на самом деле. Пока её нет на экране, загрузка стоит на месте: пролистнув мимо, человек увидит её потом целиком
-  const onScreen = el => { const r = el.getBoundingClientRect(), x = Math.min(r.right, innerWidth) - Math.max(r.left, 0), y = Math.min(r.bottom, innerHeight) - Math.max(r.top, 0); return x > Math.min(r.width, innerWidth) * .15 && y > Math.min(r.height, innerHeight) * .15; };
+  const onScreen = el => { const r = el.getBoundingClientRect(), x = Math.min(r.right, innerWidth) - Math.max(r.left, 0), y = Math.min(r.bottom, innerHeight) - Math.max(r.top, 0); return x > Math.min(r.width, innerWidth) * .1 && y > Math.min(r.height, innerHeight) * .15; };
   let fr = 0, prev = 0;
   const tick = now => { if (++fr % 20 === 0) for (const j of [...jobs]) if (!j.gate && !j.ok && !j.dead && !near(j.h)) j.abort(); // пролистали, а файл не пришёл: мазки снимаем, вернёмся к картине, когда она снова будет рядом
     const gone = prev ? now - prev : 16, dt = Math.min(gone, 100), dl = performance.now() + (calm ? 8 : 3); prev = now; for (const j of [...jobs]) { j.paused = !j.gate && !onScreen(j.h); if (j.paused || j.slept) j.delay(gone); else j.step(now, dl, dt); j.slept = j.paused; } raf = 0; if (!jobs.size) prev = 0; else if ([...jobs].every(j => j.paused)) nap = setTimeout(wake, 250); else wake(); pump(); }; // за кадр на мазки уходит не больше 5 мс: на слабом компьютере картина проявляется чуть дольше, но прокрутка не рвётся
@@ -53,19 +53,17 @@ if (js && !/nold/.test(location.search)) { // в режиме «уменьшит
       this.P = P; this.cols = P.c.map(hexrgb); this.ch = Math.round(this.cw / a); this.a = a;
       const c = this.c = document.createElement('canvas'); c.width = this.cw; c.height = this.ch; c.className = 'ldc'; c.setAttribute('aria-hidden', 'true'); const el = i && this.box(i, h); if (el) c.style.cssText = `left:${el.offsetLeft}px;top:${el.offsetTop}px;width:${el.offsetWidth}px;height:${el.offsetHeight}px`; const ph = i && getComputedStyle(i).getPropertyValue('--ph'); if (ph) c.style.background = `${ph} center/cover`; h.append(c); this.g = c.getContext('2d');
       const S = Math.min(this.cw, this.ch); this.N = gate ? 9 : clamp(Math.round(this.ch / (S * .056)) + 1, 8, 22); this.T = this.ch / (this.N - 1) * (gate ? 2.2 : 1.9);
-      this.S = []; this.st = 'p1'; this.idle = 0; this.idle2 = 0; this.ok = false; if (i && typeof GRID !== 'undefined') { const m = /img\/p\/(.+?)-\d+\.webp/.exec(i.dataset.src || i.getAttribute('src') || ''); this.G = m && GRID[m[1]]; } this.pass('pal', 0, 1, 0);
+      this.S = []; this.st = 'p1'; this.idle = 0; this.idle2 = 0; this.ok = false; if (i && typeof GRID !== 'undefined') { const m = /img\/p\/(.+?)-\d+\.webp/.exec(i.dataset.src || i.getAttribute('src') || ''); this.G = m && GRID[m[1]]; } if (!gate) this.pass('pal', 0, 1, 0);
       jobs.add(this); wake();
     }
     // В «Воздухе» первый слой (.base) прячется, когда все файлы пришли, поэтому размер берём у верхнего: он всегда на месте
     box(i, h) { return h.matches('.mv') ? h.lastElementChild : i; }
     gcol(t) { const k = clamp((t - .2) / .6), base = mix(this.top, this.bot, k * k * (3 - 2 * k)); if (Math.random() < .16 && t > .08 && t < .92) { const src = Math.random() < k ? this.cols : this.pa; return mix(base, src[Math.random() * src.length | 0], rnd(.3, .55)); } return mix(base, Math.random() < .5 ? [255, 255, 255] : [0, 0, 0], rnd(.02, .16)); }
-    // Мазок перехода: много тонких волосков одной краски, чуть разных по тону, с рваными мягкими концами
-    hairs(T, col) { const n = 34; return Array.from({ length: n }, (_, b) => { const t = rnd(-.07, .07); return { v: (b / (n - 1) - .5) * T * .9 + rnd(-1.5, 1.5), a: Math.random() * .3 + .1 * Math.abs(b / (n - 1) - .5), z: 1 - Math.random() * .34 - .1 * Math.abs(b / (n - 1) - .5), w: T / n * rnd(1.4, 2.6), col: mix(col, t > 0 ? [255, 255, 255] : [0, 0, 0], Math.abs(t)) }; }); }
     pass(kind, delay, alpha, shift) {
       const fine = kind === 'img' && this.G ? 1.7 : 1, { cw, ch } = this, N = Math.round(this.N * fine), TT = this.T / fine, now = performance.now(), gap = 20 * this.tm, n = this.cols.length;
       for (let r = 0; r < N; r++) for (let k = 0; k < 2; k++) {
         const T = TT * rnd(.85, 1.2), yc = ch * r / (N - 1) + rnd(-.3, .3) * T, s0 = k ? rnd(.38, .52) : 0, s1 = k ? 1 : rnd(.55, .7), flip = (r + k + shift) % 2, len = s1 - s0;
-        const br = this.gate ? this.hairs(T, this.gcol(r / (N - 1))) : Array.from({ length: B }, (_, b) => { const kk = rnd(0, .6), c1 = this.cols[(r * 2 + k + shift) % n], c2 = this.cols[(r * 2 + k + shift + 1 + (rnd(0, 3) | 0)) % n]; return { v: (b / (B - 1) - .5) * T * 1.1 + rnd(-.8, .8), a: Math.pow(Math.random(), 1.8) * .3, z: 1 - Math.pow(Math.random(), 1.8) * .36, col: mix(c1, c2, kk), j: rnd(-14, 14) }; });
+        const br = Array.from({ length: B }, (_, b) => { const kk = rnd(0, .6), c1 = this.cols[(r * 2 + k + shift) % n], c2 = this.cols[(r * 2 + k + shift + 1 + (rnd(0, 3) | 0)) % n]; return { v: (b / (B - 1) - .5) * T * 1.1 + rnd(-.8, .8), a: Math.pow(Math.random(), 1.8) * .3, z: 1 - Math.pow(Math.random(), 1.8) * .36, col: mix(c1, c2, kk), j: rnd(-14, 14) }; });
         this.S.push({ kind, r, T, yc, flip, s0, len, sl: rnd(-.05, .05), am: rnd(.4, 1.5), ph: rnd(0, 6.28), at: now + delay + (r + k * N * .5) * gap, dur: (430 + cw * .25) * this.tm * Math.pow(len, .6) * rnd(.9, 1.15), p: 0, br, alpha, done: 0 });
       }
     }
@@ -90,13 +88,27 @@ if (js && !/nold/.test(location.search)) { // в режиме «уменьшит
       }
       s.p = e; g.globalAlpha = 1; return true;
     }
-    // Переход рисуется сразу и мазок за мазком: нарисованные одновременно куски резали друг друга по прямой
+    // Переход рисуется сразу. Каждый мазок это кисть из отдельных щетинок: свой нажим и тон, рваные концы, просветы
+    // там, где краска кончается, светлый гребень сверху и тень снизу. Мазки короткие, изогнутые, под разными углами
     comb() {
-      const g = this.g, { cw, ch, P } = this; g.lineCap = g.lineJoin = 'round';
-      for (const s of this.S) {
-        const xy = (u, v) => { const xr = s.s0 + s.len * (s.flip ? 1 - u : u); return [(-.04 + 1.08 * xr) * cw, s.yc + (P.slope + s.sl) * ch * (xr - .5) + P.amp * s.am * ch * Math.sin(6.283 * P.f * xr + s.ph) + v]; };
-        for (const q of s.br) { g.lineWidth = q.w; g.strokeStyle = rgb(q.col); g.beginPath(); g.moveTo(...xy(q.a, q.v)); for (let u = q.a + .04; u < q.z; u += .04) g.lineTo(...xy(u, q.v)); g.lineTo(...xy(q.z, q.v)); g.stroke(); }
+      const g = this.g, { cw, ch } = this, k = cw / Math.max(1, this.h.clientWidth); g.lineCap = g.lineJoin = 'round';
+      const step = 17 * k, long = clamp(cw * .42, 150 * k, 520 * k), rows = Math.ceil(ch / step);
+      const strokes = [];
+      for (let r = 0; r <= rows; r++) for (let x = -long * rnd(.2, .8); x < cw; x += long * rnd(.45, .7)) strokes.push({ x, y: r * step + rnd(-.7, .7) * step, t: r / rows });
+      strokes.sort((a, b) => a.y - b.y + rnd(-2, 2) * step);
+      for (const s of strokes) {
+        const L = long * rnd(.55, 1.15), T = rnd(20, 40) * k, ang = rnd(-.13, .13), bend = rnd(-.22, .22) * L, flip = Math.random() < .5 ? -1 : 1, col = this.gcol(clamp(s.t + rnd(-.05, .05))), n = 17;
+        const x0 = s.x, y0 = s.y, x1 = x0 + Math.cos(ang) * L, y1 = y0 + Math.sin(ang) * L, mx = (x0 + x1) / 2 - Math.sin(ang) * bend, my = (y0 + y1) / 2 + Math.cos(ang) * bend;
+        const at = (u, v) => { const q = 1 - u, press = .35 + .65 * Math.pow(Math.sin(Math.PI * (.08 + .84 * u)), .6); return [q * q * x0 + 2 * q * u * mx + u * u * x1, q * q * y0 + 2 * q * u * my + u * u * y1 + v * press]; };
+        for (let i = 0; i < n; i++) {
+          const e = i / (n - 1) - .5, dry = Math.random(), tone = rnd(-.09, .09) + (e < -.36 ? .16 : e > .36 ? -.13 : 0), v = e * T + rnd(-1.4, 1.4) * k;
+          let a = Math.pow(Math.random(), 2) * .22 + Math.abs(e) * .12, z = 1 - Math.pow(Math.random(), 1.6) * .4 - Math.abs(e) * .16; if (flip < 0) [a, z] = [1 - z, 1 - a];
+          g.strokeStyle = rgb(mix(col, tone > 0 ? [255, 255, 255] : [0, 0, 0], Math.abs(tone))); g.globalAlpha = dry < .15 ? .45 : .92; g.lineWidth = T / n * rnd(.8, 1.9);
+          g.setLineDash(dry < .3 ? [rnd(14, 60) * k, rnd(2, 9) * k] : []);
+          g.beginPath(); g.moveTo(...at(a, v)); for (let u = a + .06; u < z; u += .06) g.lineTo(...at(u, v + rnd(-.5, .5) * k)); g.lineTo(...at(z, v)); g.stroke();
+        }
       }
+      g.setLineDash([]); g.globalAlpha = 1;
       this.c.classList.add('ldg'); this.dead = 1; jobs.delete(this);
     }
     delay(dt) { for (const s of this.S) s.at += dt; }
