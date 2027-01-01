@@ -118,7 +118,7 @@ if (js && !/nold/.test(location.search)) { // в режиме «уменьшит
     constructor(i, h) {
       super(i, h);
       const { cw, ch } = this, cols = cw < 260 ? 16 : 22, side = cw / cols, rows = Math.ceil(ch / side); this.side = side; this.t = 0; this.tiles = []; this.sample();
-      for (let r = 0; r < rows; r++) for (let q = 0; q < cols; q++) { const x = q * side, y = r * side; this.tiles.push({ x, y, j: Array.from({ length: 8 }, () => rnd(-.11, .11) * side), tp: rnd(0, 1.9), tf: Math.random(), ph: rnd(0, 6.28), col: this.cell(x + side / 2, y + side / 2, rnd(-13, 13)) }); }
+      for (let r = 0; r < rows; r++) for (let q = 0; q < cols; q++) { const x = q * side, y = r * side; this.tiles.push({ x, y, j: Array.from({ length: 8 }, () => rnd(-.11, .11) * side), tp: rnd(0, 1.9), ph: rnd(0, 6.28), col: this.cell(x + side / 2, y + side / 2, rnd(-13, 13)) }); }
     }
     pass() {}
     delay() {}
@@ -210,7 +210,8 @@ if (js && !/nold/.test(location.search)) { // в режиме «уменьшит
   window.LD = {
     prepare: h => { h.classList.add('wait'); hosts.add(h); },
     start,
-    finish: h => h._j && !h._j.dead && h._j.finish()
+    // Пролетели мимо, а загрузка не начиналась (вошли снизу, перескочили) или снята: ждать нечего, иначе слой навсегда закроет зал пустым цветом
+    finish: h => { if (h._j && !h._j.dead) h._j.finish(); else { h.classList.remove('wait'); h.classList.add('done'); } }
   };
   // Переключатель: выбор запоминается в браузере, картины на экране проигрываются заново, чтобы сравнить
   if (hosts.size && !calm && new URLSearchParams(location.search).has('z')) {

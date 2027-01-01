@@ -87,9 +87,10 @@ if (js) {
         for (let k = 0; k <= 28; k++) { const t = k / 28, s = s0 * (end / s0) ** (t ** 1.35), [x, y] = move(s); T.push([i + .1 + .84 * t, `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(${s.toFixed(4)})`]); }
         T.push([i + .945, far]); out.push([$('.plug', l), key([[i + .08, 1], [i + .27, 0]], 'opacity')]);
       }
-      out.push([l, key(T, 'transform')]);
+      if (T.length) out.push([l, key(T, 'transform')]); // в зале одна картина: ей некуда лететь
     });
-    signs.forEach((s, i) => { const O = []; if (i) O.push([i - .1, 0], [i - .02, 1]); O.push([i + .08, 1]); if (i < N - 1) O.push([i + .2, 0]); out.push([s, key(O, 'opacity')]); });
+    // подпись стоит в полную силу почти всё время, пока картина на экране: где бы ни остановился палец, текст не бледный
+    signs.forEach((s, i) => { const O = []; if (i) O.push([i - .4, 0], [i - .3, 1]); O.push([i + .4, 1]); if (i < N - 1) O.push([i + .52, 0]); out.push([s, key(O, 'opacity')]); });
     requestAnimationFrame(reveal);
     return out;
   });
@@ -116,6 +117,8 @@ if (js) {
   $('#fly').onclick = () => glide(cur === N - 1 ? $('#water').offsetTop : air.offsetTop + (cur + 1) / U * (air.offsetHeight - innerHeight), cur === N - 1 ? 900 : 2100);
   }
 
+  // Стена «Земли» и блики «Воды» тяжёлые: просим их, когда до зала остаётся пара экранов
+  for (const k of ['water', 'earth']) { const sec = $('#' + k), io = new IntersectionObserver(es => { if (es.at(-1).isIntersecting) { io.disconnect(); sec.classList.add('soon'); } }, { rootMargin: '250% 0px' }); io.observe(sec); }
   // Вода и Земля: свет на стене движется, только пока зал на экране
   for (const k of ['water', 'earth']) { const sec = $('#' + k); seen(sec, v => sec.classList.toggle(k + '-on', v), '10% 0px'); }
 // Вода отзывается на движение: за курсором (пальцем) остаётся светлый след, который расходится и гаснет, а блики на стене на миг бегут быстрее, как будто воду повели рукой
@@ -170,11 +173,25 @@ document.addEventListener('click', e => {
 });
 if (location.hash.length > 1) document.getElementById(location.hash.slice(1))?.scrollIntoView();
 
+// Меню «Ещё» на телефоне закрывается после выбора, касания мимо и клавишей Escape
+{
+  const more = $('#more'); document.addEventListener('click', e => { if (more.open && !e.target.closest('#more summary')) more.open = false; });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && more.open) { more.open = false; $('summary', more).focus(); } });
+}
+
+// Панели браузера идут за залом. Safari берёт их цвет с фиксированных полосок у краёв экрана (смену фона страницы после загрузки он не замечает), остальные браузеры с theme-color
+const edges = ['top', 'bot'].map(k => { const i = document.createElement('i'); i.className = 'edge ' + k; i.setAttribute('aria-hidden', 'true'); document.body.append(i); return i; });
+const ground = c => {
+  for (const e of [root, document.body, ...edges]) e.style.backgroundColor = c; $('meta[name=theme-color]').content = c;
+  // Safari перечитывает цвет, только когда полоска появляется заново: прячем её на два кадра
+  edges.forEach(e => e.hidden = true); requestAnimationFrame(() => requestAnimationFrame(() => edges.forEach(e => e.hidden = false)));
+};
+
 // Верхняя строка берёт цвета того, что под ней
 {
   const bar = $('#bar'), marks = $$('[data-ink]'), GROUND = { plan: '#ffd45c', fire: '#ffa152', air: '#2b1826', water: '#0a3a45' }; let was = '', under = null, shade = 0;
   // Пока раздел стоит на месте, строка прозрачна. Когда его содержимое проезжает под ней, она получает цвет раздела
-  const veil = () => { if (!under) return; const r = under.getBoundingClientRect(), H = innerHeight, gone = under.id === 'fire' || under.id === 'air' ? H - r.bottom : -r.top, v = under.dataset.bg ? 1 : +clamp((gone / H - .02) / .06).toFixed(2); if (v !== shade) bar.style.setProperty('--v', shade = v); if (innerWidth === wide) spot = [under, -r.top / Math.max(1, r.height - innerHeight)]; };
+  const veil = () => { if (!under) return; const r = under.getBoundingClientRect(), H = innerHeight, gone = under.id === 'fire' || under.id === 'air' ? H - r.bottom : -r.top, v = under.classList.contains('panel') ? +clamp((scrollY - 4) / 40).toFixed(2) : under.dataset.bg ? 1 : +clamp((gone / H - .02) / .06).toFixed(2); if (v !== shade) bar.style.setProperty('--v', shade = v); if (innerWidth === wide) spot = [under, -r.top / Math.max(1, r.height - innerHeight)]; };
   // повернули телефон: остаёмся у той же картины
   let spot = null, wide = innerWidth;
   matchMedia('(orientation:portrait)').addEventListener('change', () => { const to = spot; setTimeout(() => { wide = innerWidth; if (!to) return; const [e, k] = to, i = $$('.panel').indexOf(e); scrollTo({ top: i < 0 ? e.offsetTop + k * Math.max(1, e.offsetHeight - innerHeight) : i * innerHeight, behavior: 'instant' }); }, 160); });
@@ -182,11 +199,11 @@ if (location.hash.length > 1) document.getElementById(location.hash.slice(1))?.s
   addEventListener('scroll', () => requestAnimationFrame(veil), { passive: true });
   const paint = () => { const y = innerHeight * .0425, s = marks.findLast(m => { const r = m.getBoundingClientRect(); return r.top <= y && r.bottom > y; }); if (!s) return;
     const id = s.closest('section').id, now = id + s.dataset.ink + s.dataset.bg + s.dataset.g; if (now === was) return; was = now;
-    bar.style.color = s.dataset.ink; bar.style.setProperty('--g', s.dataset.bg || s.dataset.g || GROUND[id]); under = s; veil(); $$('#halls a').forEach(a => a.hash === '#' + id ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')); };
+    bar.style.color = s.dataset.ink; const g = s.dataset.bg || s.dataset.g || GROUND[id]; bar.style.setProperty('--g', g); ground(g); under = s; veil(); $$('#halls a').forEach(a => a.hash === '#' + id ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')); };
   // считаем только в миг, когда под строкой сменился раздел, и когда изменился размер окна
   const io = new IntersectionObserver(paint, { rootMargin: '-4% 0px -95.5% 0px' });
   new ResizeObserver(paint).observe($('.panel')); addEventListener('resize', paint); addEventListener('load', paint); addEventListener('scrollend', paint);
-  marks.forEach(m => io.observe(m)); window.repaintBar = paint;
+  marks.forEach(m => io.observe(m)); window.repaintBar = () => { was = ''; paint(); };
 }
 
 // Примерка: любая картина в одной из комнат, размеры настоящие (сантиметры). Если размер картины неизвестен, он выбирается вручную и подписан как условный.
@@ -256,7 +273,7 @@ function tint() {
 }
 function show(i, thumb) {
   vat = (i + list.length) % list.length; turn++; const w = W[list[vat]]; near(false, 0, true); vi.style.transformOrigin = '0 0';
-  view.style.setProperty('--k', w.k); view.style.setProperty('--a', w.a); vi.alt = w.d; vi.removeAttribute('src'); vi.decoding = 'sync'; if (thumb?.complete && thumb.currentSrc) vi.src = thumb.currentSrc; vi.style.opacity = vi.hasAttribute('src') ? '' : 0;
+  view.style.setProperty('--k', w.k); view.style.setProperty('--a', w.a); ground(`color-mix(in srgb, ${w.k} 46%, #170b12)`); vi.alt = w.d; vi.removeAttribute('src'); vi.decoding = 'sync'; if (thumb?.complete && thumb.currentSrc) vi.src = thumb.currentSrc; vi.style.opacity = vi.hasAttribute('src') ? '' : 0;
   $$('.ghost', view).forEach(g => g.remove());
   $('#v-t').textContent = w.t; $('#v-d').textContent = w.d; $('#v-h').textContent = w.h ? `Висит в зале «${w.h}»` : 'План всей галереи'; $('#v-z').textContent = w.z || ''; view.scrollTop = 0; tint();
 }
@@ -299,7 +316,7 @@ async function shut() {
     a = [...bloom(false), ...lift(false)];
     if (on) { const o = away(b, r); a.push(vi.animate([{ transform: 'none' }, { transform: `translate(${o.x}px,${o.y}px) scale(${o.s})` }], { duration: 520, easing: 'cubic-bezier(.5,0,.2,1)', fill: 'forwards' })); }
     else a.push(vi.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.94)' }], { duration: 240, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' })); }
-  await Promise.allSettled(a.map(x => x.finished)); view.close(); a.forEach(x => x.cancel()); view.classList.remove('fly'); shutting = false;
+  await Promise.allSettled(a.map(x => x.finished)); view.close(); a.forEach(x => x.cancel()); view.classList.remove('fly'); shutting = false; window.repaintBar();
   if (next_) { const to = next_; next_ = null; openWork(to.work, to.list, null, true); document.title = `«${W[to.work].t}», Елена Сазанчук`; }
 }
 view.addEventListener('cancel', e => { e.preventDefault(); shut(); });
