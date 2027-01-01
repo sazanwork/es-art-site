@@ -44,7 +44,7 @@ if (js && !/nold/.test(location.search)) { // в режиме «уменьшит
     constructor(i, h, gate) {
       this.i = i; this.h = h; this.gate = gate; const r = h.getBoundingClientRect();
       let P, a;
-      if (gate) { P = PAL[h.dataset.b]; a = r.width / r.height; this.pa = PAL[h.dataset.a].c.map(hexrgb); this.top = hexrgb(h.dataset.top); this.bot = hexrgb(h.dataset.bot); this.tm = 2.2; this.cw = clamp(Math.round(r.width * .38), 380, 560); }
+      if (gate) { P = PAL[h.dataset.b]; a = r.width / r.height; this.pa = PAL[h.dataset.a].c.map(hexrgb); this.top = hexrgb(h.dataset.top); this.bot = hexrgb(h.dataset.bot); this.tm = 2.2; this.cw = clamp(Math.round(r.width * Math.min(devicePixelRatio || 1, 2)), 380, 1100); } // мазок растянутого холста виден квадратами
       else {
         P = palette(h);
         if (h.matches('.pic')) { const p = h.closest('.panel'), g = hexrgb(p.dataset.g || '#f5a524'), k = hexrgb(p.dataset.ink || '#3b0f2b'); P = { ...PAL.plan, c: [mix(g, k, .55), mix(g, k, .25), g, mix(g, [255, 255, 255], .3), mix(g, k, .8), mix(g, [255, 255, 255], .6)].map(q => '#' + q.map(v => (v | 0).toString(16).padStart(2, '0')).join('')) }; }
@@ -59,11 +59,13 @@ if (js && !/nold/.test(location.search)) { // в режиме «уменьшит
     // В «Воздухе» первый слой (.base) прячется, когда все файлы пришли, поэтому размер берём у верхнего: он всегда на месте
     box(i, h) { return h.matches('.mv') ? h.lastElementChild : i; }
     gcol(t) { const k = clamp((t - .2) / .6), base = mix(this.top, this.bot, k * k * (3 - 2 * k)); if (Math.random() < .16 && t > .08 && t < .92) { const src = Math.random() < k ? this.cols : this.pa; return mix(base, src[Math.random() * src.length | 0], rnd(.3, .55)); } return mix(base, Math.random() < .5 ? [255, 255, 255] : [0, 0, 0], rnd(.02, .16)); }
+    // Мазок перехода: много тонких волосков одной краски, чуть разных по тону, с рваными мягкими концами
+    hairs(T, col) { const n = 34; return Array.from({ length: n }, (_, b) => { const t = rnd(-.07, .07); return { v: (b / (n - 1) - .5) * T * .9 + rnd(-1.5, 1.5), a: Math.random() * .3 + .1 * Math.abs(b / (n - 1) - .5), z: 1 - Math.random() * .34 - .1 * Math.abs(b / (n - 1) - .5), w: T / n * rnd(1.4, 2.6), col: mix(col, t > 0 ? [255, 255, 255] : [0, 0, 0], Math.abs(t)) }; }); }
     pass(kind, delay, alpha, shift) {
       const fine = kind === 'img' && this.G ? 1.7 : 1, { cw, ch } = this, N = Math.round(this.N * fine), TT = this.T / fine, now = performance.now(), gap = 20 * this.tm, n = this.cols.length;
       for (let r = 0; r < N; r++) for (let k = 0; k < 2; k++) {
         const T = TT * rnd(.85, 1.2), yc = ch * r / (N - 1) + rnd(-.3, .3) * T, s0 = k ? rnd(.38, .52) : 0, s1 = k ? 1 : rnd(.55, .7), flip = (r + k + shift) % 2, len = s1 - s0;
-        const br = Array.from({ length: B }, (_, b) => { if (this.gate) return { v: (b / (B - 1) - .5) * T * 1.1 + rnd(-.8, .8), a: Math.pow(Math.random(), 1.8) * .3, z: 1 - Math.pow(Math.random(), 1.8) * .36, col: this.gcol(r / (N - 1)), j: 0 }; const kk = rnd(0, .6), c1 = this.cols[(r * 2 + k + shift) % n], c2 = this.cols[(r * 2 + k + shift + 1 + (rnd(0, 3) | 0)) % n]; return { v: (b / (B - 1) - .5) * T * 1.1 + rnd(-.8, .8), a: Math.pow(Math.random(), 1.8) * .3, z: 1 - Math.pow(Math.random(), 1.8) * .36, col: mix(c1, c2, kk), j: rnd(-14, 14) }; });
+        const br = this.gate ? this.hairs(T, this.gcol(r / (N - 1))) : Array.from({ length: B }, (_, b) => { const kk = rnd(0, .6), c1 = this.cols[(r * 2 + k + shift) % n], c2 = this.cols[(r * 2 + k + shift + 1 + (rnd(0, 3) | 0)) % n]; return { v: (b / (B - 1) - .5) * T * 1.1 + rnd(-.8, .8), a: Math.pow(Math.random(), 1.8) * .3, z: 1 - Math.pow(Math.random(), 1.8) * .36, col: mix(c1, c2, kk), j: rnd(-14, 14) }; });
         this.S.push({ kind, r, T, yc, flip, s0, len, sl: rnd(-.05, .05), am: rnd(.4, 1.5), ph: rnd(0, 6.28), at: now + delay + (r + k * N * .5) * gap, dur: (430 + cw * .25) * this.tm * Math.pow(len, .6) * rnd(.9, 1.15), p: 0, br, alpha, done: 0 });
       }
     }
@@ -88,11 +90,19 @@ if (js && !/nold/.test(location.search)) { // в режиме «уменьшит
       }
       s.p = e; g.globalAlpha = 1; return true;
     }
+    // Переход рисуется сразу и мазок за мазком: нарисованные одновременно куски резали друг друга по прямой
+    comb() {
+      const g = this.g, { cw, ch, P } = this; g.lineCap = g.lineJoin = 'round';
+      for (const s of this.S) {
+        const xy = (u, v) => { const xr = s.s0 + s.len * (s.flip ? 1 - u : u); return [(-.04 + 1.08 * xr) * cw, s.yc + (P.slope + s.sl) * ch * (xr - .5) + P.amp * s.am * ch * Math.sin(6.283 * P.f * xr + s.ph) + v]; };
+        for (const q of s.br) { g.lineWidth = q.w; g.strokeStyle = rgb(q.col); g.beginPath(); g.moveTo(...xy(q.a, q.v)); for (let u = q.a + .04; u < q.z; u += .04) g.lineTo(...xy(u, q.v)); g.lineTo(...xy(q.z, q.v)); g.stroke(); }
+      }
+      this.c.classList.add('ldg'); this.dead = 1; jobs.delete(this);
+    }
     delay(dt) { for (const s of this.S) s.at += dt; }
     step(now, dl) {
-      if (this.dead) return; let live = 0;
+      if (this.dead) return; if (this.gate) return this.comb(); let live = 0;
       for (const s of this.S) { if (s.done) continue; live++; if (now < s.at) continue; const u = clamp((now - s.at) / s.dur); if (!this.draw(s, ease(u), dl)) return; if (u >= 1) s.done = 1; }
-      if (this.gate) { if (!live) { this.dead = 1; jobs.delete(this); } return; }
       if (this.st === 'p1' && !live) {
         if (this.ok || this.G) { this.sample(); this.pass('img', 0, 1, 0); this.st = 'p2'; }
         else if (!calm && this.idle++ < 3) this.pass('pal', 250, .5, this.idle * 2); // файл ещё идёт: мазки ложатся поверх, картина не шелохнётся
