@@ -89,8 +89,6 @@ if (js) {
       }
       if (T.length) out.push([l, key(T, 'transform')]); // в зале одна картина: ей некуда лететь
     });
-    // подпись стоит в полную силу почти всё время, пока картина на экране: где бы ни остановился палец, текст не бледный
-    signs.forEach((s, i) => { const O = []; if (i) O.push([i - .4, 0], [i - .3, 1]); O.push([i + .4, 1]); if (i < N - 1) O.push([i + .52, 0]); out.push([s, key(O, 'opacity')]); });
     requestAnimationFrame(reveal);
     return out;
   });
