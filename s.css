@@ -144,7 +144,12 @@ footer{grid-column:1/-1;display:flex;justify-content:space-between;align-items:e
 /*HALLS*/
 /* ===== Залы. Каждый освещает своя стихия: огонь очагом, вода бликами на стене, земля солнцем сквозь листву, воздух небом.
    Свет лежит на стене вокруг картин. Картины над ним и чистые: на них нет ни света, ни движения. ===== */
-.lit{position:sticky;top:0;height:100svh;margin-bottom:-100svh;overflow:hidden;pointer-events:none;z-index:0}
+/* Свет едет вместе с залом, но не «прилипает»: прилипший слой во весь экран Safari закрывает сплошными панелями */
+.lit{position:absolute;inset:0;overflow:clip;container-type:size;pointer-events:none;z-index:0}
+.ride{position:sticky;top:0;height:100svh;overflow:hidden}
+#water,#earth{position:relative;view-timeline:--hall block}
+@supports (animation-timeline:view()){.ride{position:relative;animation:ride linear both;animation-timeline:--hall;animation-range:contain 0% contain 100%}}
+@keyframes ride{to{transform:translate3d(0,calc(100cqh - 100%),0)}}
 .lit i,.hearth i,.embers i{position:absolute;display:block}
 #water>:not(.lit),#earth>:not(.lit){position:relative;z-index:1}
 html:not(.js) .lit,.calm .lit i:not(.sun){animation:none!important}
@@ -185,7 +190,7 @@ html:not(.js) .lit,.calm .lit i:not(.sun){animation:none!important}
 
 /* вода */
 #water{background:#082f3a;color:#dff5ec;padding-bottom:clamp(90px,16svh,220px)}
-#water .lit{background:radial-gradient(ellipse 90% 70% at 18% 0%,#1d7d8690,#0000 72%),radial-gradient(ellipse 80% 60% at 92% 100%,#0e5a6690,#0000 72%),linear-gradient(#0b4854,#072c37)}
+#water .ride{background:radial-gradient(ellipse 90% 70% at 18% 0%,#1d7d8690,#0000 72%),radial-gradient(ellipse 80% 60% at 92% 100%,#0e5a6690,#0000 72%),linear-gradient(#0b4854,#072c37)}
 .lw{background-repeat:repeat;will-change:transform}
 .lw.a{--T:640px;left:0;top:0;width:calc(100% + var(--T));height:calc(100% + var(--T));background-image:url(img/lw-a.webp);background-size:var(--T) var(--T);opacity:.62}
 .lw.b{inset:-90px;background-image:url(img/lw-b.webp);background-size:980px 980px;opacity:.45}
@@ -220,7 +225,7 @@ html:not(.js) .lit,.calm .lit i:not(.sun){animation:none!important}
 #earth .lit .dawn{background:linear-gradient(105deg,#b9d3ea 0,#b9d3ea00 72%);opacity:.34}
 #earth .lit .dusk{background:linear-gradient(255deg,#ff8a3a 0,#ff8a3a00 78%),linear-gradient(0deg,#b8431c55,#0000 55%);opacity:0}
 @supports (animation-timeline:view()){
- .js:not(.calm) #earth{view-timeline:--day block}
+ .js:not(.calm) #earth{view-timeline:--day block,--hall block}
  .js:not(.calm) #earth .win{animation:sun linear both;animation-timeline:--day;animation-range:cover 0% cover 100%}
  .js:not(.calm) #earth .dawn{animation:dawn linear both;animation-timeline:--day;animation-range:cover 0% cover 55%}
  .js:not(.calm) #earth .dusk{animation:dusk linear both;animation-timeline:--day;animation-range:cover 35% cover 100%}
@@ -330,7 +335,7 @@ html:not(.js) .lit,.calm .lit i:not(.sun){animation:none!important}
 @media(max-width:760px){#fire{--u:.66svh;--tt:17svh}#fire .intro h2{font-size:min(39vw,35*var(--u))}#fire .intro{top:calc(28*var(--u))}#fire b{font-size:22px;margin-top:8px}}
 #fire .pin{background:none}
 /* когда панель Safari сворачивается, экран выше: залы тянутся до самого низа */
-@supports (height:100lvh){.lit{height:100lvh;margin-bottom:-100lvh}.js #fire .pin,.js #air .pin{height:100lvh}.js #air .sign,.js #air #fly{margin-bottom:calc(100lvh - 100svh)}}
+@supports (height:100lvh){.ride{height:calc(100lvh + 140px)}/* запас под нижней панелью: экран там ниже, чем 100lvh */.js #fire .pin,.js #air .pin{height:100lvh}.js #air .sign,.js #air #fly{margin-bottom:calc(100lvh - 100svh)}}
 /* на узком экране узор бликов крупнее, чтобы не повторялся плиткой */
 @media(max-width:760px){.lw.a{--T:1100px}.lw.b{background-size:1500px 1500px}}
 @media(max-width:350px){#bar a{font-size:16px}}

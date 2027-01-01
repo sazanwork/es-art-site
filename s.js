@@ -121,7 +121,7 @@ if (js) {
   for (const k of ['water', 'earth']) { const sec = $('#' + k); seen(sec, v => sec.classList.toggle(k + '-on', v), '10% 0px'); }
 // Вода отзывается на движение: за курсором (пальцем) остаётся светлый след, который расходится и гаснет, а блики на стене на миг бегут быстрее, как будто воду повели рукой
 if (moving) {
-  const sec = $('#water'), lit = $('.lit', sec), c = document.createElement('canvas'), g = c.getContext('2d'), K = 3; c.className = 'wake'; c.setAttribute('aria-hidden', 'true'); lit.append(c);
+  const sec = $('#water'), lit = $('.ride', sec), c = document.createElement('canvas'), g = c.getContext('2d'), K = 3; c.className = 'wake'; c.setAttribute('aria-hidden', 'true'); lit.append(c);
   let pts = [], raf = 0, rate = 1, want = 1, last = null, W0 = 0, H0 = 0;
   const fit = () => { W0 = Math.ceil(lit.clientWidth / K); H0 = Math.ceil(lit.clientHeight / K); c.width = W0; c.height = H0; };
   const drift = () => lit.getAnimations({ subtree: true }).filter(a => a.animationName === 'lw-a');
@@ -179,10 +179,10 @@ if (location.hash.length > 1) document.getElementById(location.hash.slice(1))?.s
 
 // Панели браузера идут за залом. Safari берёт их цвет с фиксированных полосок у краёв экрана (смену фона страницы после загрузки он не замечает), остальные браузеры с theme-color
 const edges = ['top', 'bot'].map(k => { const i = document.createElement('i'); i.className = 'edge ' + k; i.setAttribute('aria-hidden', 'true'); document.body.append(i); return i; });
-const ground = c => {
+const ground = (c, pinned = true) => {
   for (const e of [root, document.body, ...edges]) e.style.backgroundColor = c; $('meta[name=theme-color]').content = c;
   // Safari перечитывает цвет, только когда полоска появляется заново: прячем её на два кадра
-  edges.forEach(e => e.hidden = true); requestAnimationFrame(() => requestAnimationFrame(() => edges.forEach(e => e.hidden = false)));
+  edges.forEach(e => e.hidden = true); requestAnimationFrame(() => requestAnimationFrame(() => { edges[0].hidden = false; edges[1].hidden = !pinned; }));
 };
 
 // Верхняя строка берёт цвета того, что под ней
@@ -197,7 +197,7 @@ const ground = c => {
   addEventListener('scroll', () => requestAnimationFrame(veil), { passive: true });
   const paint = () => { const y = innerHeight * .0425, s = marks.findLast(m => { const r = m.getBoundingClientRect(); return r.top <= y && r.bottom > y; }); if (!s) return;
     const id = s.closest('section').id, now = id + s.dataset.ink + s.dataset.bg + s.dataset.g; if (now === was) return; was = now;
-    bar.style.color = s.dataset.ink; const g = s.dataset.bg || s.dataset.g || GROUND[id]; bar.style.setProperty('--g', g); ground(g); under = s; veil(); $$('#halls a').forEach(a => a.hash === '#' + id ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')); };
+    bar.style.color = s.dataset.ink; const g = s.dataset.bg || s.dataset.g || GROUND[id]; bar.style.setProperty('--g', g); ground(g, s.matches('.panel') || id === 'fire' || id === 'air'); under = s; veil(); $$('#halls a').forEach(a => a.hash === '#' + id ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')); };
   // считаем только в миг, когда под строкой сменился раздел, и когда изменился размер окна
   const io = new IntersectionObserver(paint, { rootMargin: '-4% 0px -95.5% 0px' });
   new ResizeObserver(paint).observe($('.panel')); addEventListener('resize', paint); addEventListener('load', paint); addEventListener('scrollend', paint);

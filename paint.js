@@ -187,7 +187,7 @@ const Paint = (() => {
     ['#plan', { kind: 'swirl', n: 18, w: .13, len: 1.25, pic: '.map', gap: 110, quad: [['#ffb45e', '#ff9f4d'], ['#e3e8ff', '#fff8dc'], ['#a5dccb', '#cdeedd'], ['#cfe27c', '#b7d565']] }],
     ['#fire', { kind: 'flame', n: 34, w: .15, gap: 60, host: '.pin', colors: ['#ffb43c', '#ff6f2e', '#ffd070', '#f4481f', '#ffa06a'] }],
     // Земля: ничего не рисуется само, кисть кладёт земляные краски на глиняную стену под картинами
-    ['#earth', { kind: 'swirl', n: 0, live: false, host: '.lit', evt: '#earth', colors: ['#6b4223', '#a8743a', '#5b6b3a', '#e0c590', '#8a3b22'] }],
+    ['#earth', { kind: 'swirl', n: 0, live: false, host: '.ride', evt: '#earth', colors: ['#6b4223', '#a8743a', '#5b6b3a', '#e0c590', '#8a3b22'] }],
     ['#who', { kind: 'swirl', n: 13, w: .14, pic: '#sig', colors: ['#9a2f76', '#5c1245', '#b0406a', '#6a2a86'] }],
     // Комната: стена выкрашена кистью. Холст почти прозрачный, поэтому подходит к любому цвету стены
     ['#room', { kind: 'swirl', n: 15, w: .15, len: 1.9, tall: 1.05 * innerHeight, gap: 90, colors: ['#e4d6bf', '#d2b98f', '#f3e8d6', '#c9ad84'] }],
