@@ -46,25 +46,15 @@ if (js) {
     const lift = () => { busy = 0; ps.forEach((p, i) => { const n = ps[i + 1]; if (!n) return; const t = +clamp((scrollY - p.offsetTop) / p.offsetHeight).toFixed(3); if (t !== was[i]) { was[i] = t; p.style.transform = t ? `translate3d(0,${82 * t}%,0)` : ''; } }); };
     addEventListener('scroll', () => { if (!busy) { busy = 1; requestAnimationFrame(lift); } }, { passive: true }); addEventListener('resize', lift); lift(); }
 
-  // Огонь: лента листается вбок пальцем, колесом или стрелками, шёлк едет за ней. Пламя рисуется под ширину экрана
+  // Огонь: лента листается вбок пальцем, колесом или стрелками, лента едет за ней. Пламя написано кистью (design/tools/paint_fire.py)
   { const sec = $('#fire'), row = $('.pf-row', sec), lis = $$('li', row), silk = $('.pf-silk', sec), count = $('.pf-ui span', sec), [back, fwd] = $$('.pf-ui button', sec), n = lis.length;
     const mid = l => l.offsetLeft + l.offsetWidth / 2;
     const cur = () => { if (row.scrollLeft < 8) return 0; if (row.scrollLeft > row.scrollWidth - row.clientWidth - 8) return n - 1; const m = row.scrollLeft + row.clientWidth / 2; return lis.reduce((b, l, i) => Math.abs(mid(l) - m) < Math.abs(mid(lis[b]) - m) ? i : b, 0); };
-    let busy = 0; const mark = () => { busy = 0; const t = row.scrollLeft / Math.max(1, row.scrollWidth - row.clientWidth); count.textContent = n ? `${cur() + 1} / ${n}` : ''; back.disabled = row.scrollLeft < 8; fwd.disabled = row.scrollLeft > row.scrollWidth - row.clientWidth - 8; silk.style.transform = `translate3d(${-t * Math.max(0, silk.offsetWidth - sec.clientWidth)}px,0,0)`; };
+    let busy = 0; const mark = () => { busy = 0; const t = row.scrollLeft / Math.max(1, row.scrollWidth - row.clientWidth); const say = n ? `${cur() + 1} / ${n}` : ''; if (count.textContent !== say) count.textContent = say; /* только при смене: экранный диктор не повторяет */ back.setAttribute('aria-disabled', row.scrollLeft < 8); fwd.setAttribute('aria-disabled', row.scrollLeft > row.scrollWidth - row.clientWidth - 8); /* не disabled: фокус клавиатуры остаётся на стрелке */ silk.style.transform = `translate3d(${-t * Math.max(0, silk.offsetWidth - sec.clientWidth)}px,0,0)`; };
     row.addEventListener('scroll', () => { if (!busy) { busy = 1; requestAnimationFrame(mark); } }, { passive: true });
     // идём к следующему месту, где лента действительно сдвинется: на широком экране первые картины уже левее середины
     const step = d => { const max = row.scrollWidth - row.clientWidth, at = [0, ...lis.map(l => clamp(mid(l) - row.clientWidth / 2, 0, max)), max], to = d > 0 ? at.find(x => x > row.scrollLeft + 4) : at.findLast(x => x < row.scrollLeft - 4); if (to !== undefined) row.scrollTo({ left: to, behavior: calm ? 'instant' : 'smooth' }); };
-    back.onclick = () => step(-1); fwd.onclick = () => step(1); addEventListener('load', mark); addEventListener('resize', mark);
-    const flames = () => { // языки разной высоты; нижний слой уходит в цвет следующего порога, поэтому ровной линии нет
-      let seed = 7; const rnd = (a, b) => a + (seed = seed * 16807 % 2147483647) / 2147483647 * (b - a), W = Math.max(360, sec.clientWidth), H = 240;
-      const paths = [['#ffd25a', 1, 64], ['#ffac2e', .82, 52], ['#fb6c22', .64, 44], ['#f66a35', .42, 38]].map(([c, k, st], li) => {
-        const m = Math.ceil(W / st) + 1, w = W / m; let d = `M0 ${H} L0 ${H - 34 * k}`, x = 0;
-        for (let i = 0; i < m; i++) { const h = H * k * rnd(.4, 1), bend = rnd(-.5, .9) * w, tx = x + w * .5 + bend, x1 = x + w, low = H - H * k * rnd(.12, .26);
-          d += ` C${x + w * .7} ${H - h * .3},${x - w * .05 + bend * .2} ${H - h * .6},${tx} ${H - h} C${tx - w * .1} ${H - h * .66},${x1 + w * .35} ${H - h * .5},${x1} ${low}`; x = x1; }
-        return `<path class="f${li}" d="${d} L${W} ${H}Z" fill="${c}"/>`; }).join('');
-      $('.flames', sec)?.remove(); sec.insertAdjacentHTML('beforeend', `<svg class="flames" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${paths}</svg>`);
-    };
-    let wide = innerWidth; addEventListener('resize', () => { if (innerWidth !== wide) { wide = innerWidth; flames(); } }); flames();
+    for (const [b, d] of [[back, -1], [fwd, 1]]) b.onclick = () => { if (b.getAttribute('aria-disabled') !== 'true') step(d); }; addEventListener('load', mark); addEventListener('resize', mark);
     seen(sec, v => sec.classList.toggle('fire-on', v), '10% 0px');
   }
 
@@ -177,11 +167,11 @@ if (location.hash.length > 1) document.getElementById(location.hash.slice(1))?.s
 }
 
 // Панели браузера идут за залом. Safari берёт их цвет с фиксированных полосок у краёв экрана (смену фона страницы после загрузки он не замечает), остальные браузеры с theme-color
-const edges = ['top'].map(k => { const i = document.createElement('i'); i.className = 'edge ' + k; i.setAttribute('aria-hidden', 'true'); document.body.append(i); return i; });
+const edge = document.createElement('i'); edge.className = 'edge top'; edge.setAttribute('aria-hidden', 'true'); document.body.append(edge);
 const ground = c => {
-  for (const e of [root, document.body, ...edges]) e.style.backgroundColor = c; $('meta[name=theme-color]').content = c;
+  for (const e of [root, document.body, edge]) e.style.backgroundColor = c; $('meta[name=theme-color]').content = c;
   // Safari перечитывает цвет, только когда полоска появляется заново: прячем её на два кадра
-  edges.forEach(e => e.hidden = true); requestAnimationFrame(() => requestAnimationFrame(() => { edges[0].hidden = false; }));
+  edge.hidden = true; requestAnimationFrame(() => requestAnimationFrame(() => { edge.hidden = false; }));
 };
 
 // Верхняя строка берёт цвета того, что под ней

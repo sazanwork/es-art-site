@@ -218,20 +218,22 @@ footer{grid-column:1/-1;display:flex;justify-content:space-between;align-items:e
 #fire{display:flex;flex-direction:column;background:linear-gradient(#ffb25a,#ff8f45 40%,#f66a35);color:#ffe9d6;overflow:hidden;padding-top:74px}
 .pf-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;padding:6px var(--pad) 0;color:#6a0715}
 .pf-head h2{font-size:clamp(82px,11vw,190px);line-height:.82}.pf-head p{font-size:clamp(17px,1.5vw,23px);max-width:14ch;line-height:1.25;text-align:right}
-.pf-stage{position:relative}
-.pf-silk{position:absolute;left:0;top:-2%;height:104%;width:auto;min-width:260%;max-width:none;pointer-events:none;user-select:none}
+.pf-stage{position:relative;z-index:2}
+.pf-silk{position:absolute;left:0;top:28%;height:88%;width:auto;min-width:240%;object-fit:fill;max-width:none;pointer-events:none;user-select:none}
 .pf-row{position:relative;display:flex;align-items:center;gap:26px;margin:0;padding:34px calc(var(--pad) + 4px) 30px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity;scrollbar-width:none;overscroll-behavior-x:contain;--h:min(46svh,470px)}
 .pf-row::-webkit-scrollbar{display:none}
 .pf-row li{flex:none;scroll-snap-align:center;width:calc(var(--h)*var(--a))}
 .pf-row a{display:block;text-decoration:none}
 .pf-row img{width:100%;height:var(--h);background:var(--k);box-shadow:0 14px 30px #3a000a99}
-.pf-row b{display:block;margin-top:12px;font:italic 400 26px/1.05 var(--fh);color:#fff1e2;text-shadow:0 0 4px #7c0912,0 0 12px #7c0912,0 0 22px #7c0912}
+.pf-row b{display:block;margin-top:12px;font:italic 400 26px/1.05 var(--fh);color:#fff1e2;text-shadow:0 1px 3px #4a0008,0 0 12px #7c0912,0 0 22px #7c0912}
 .pf-ui{position:relative;z-index:3;display:flex;justify-content:center;align-items:center;gap:18px;margin-top:6px;color:#6a0715;font-weight:700;min-height:52px}
-.pf-ui span{min-width:4em;text-align:center}.pf-ui button:disabled{opacity:.45}html:not(.js) .pf-ui{display:none}
+.pf-ui span{min-width:4em;text-align:center;background:#ffe3a6;border-radius:20px;padding:4px 12px}.pf-ui button[aria-disabled="true"]{opacity:.45}html:not(.js) .pf-ui{display:none}
 .pf-ui button{width:52px;height:52px;display:grid;place-items:center;border-radius:50%;background:#ffe3a6;color:#6a0715}.pf-ui svg{width:26px}
-.flames{stroke:none;display:block;width:100%;height:clamp(170px,27svh,280px);margin-top:-50px;position:relative;z-index:2;pointer-events:none;margin-bottom:-1px}
-.flames path{fill-opacity:.95;transform-origin:50% 100%;transform-box:fill-box}.flames .f3{fill-opacity:1}
-.js:not(.calm) .fire-on .flames .f0{animation:lick 3.6s ease-in-out infinite alternate}.js:not(.calm) .fire-on .flames .f1{animation:lick 2.9s ease-in-out -1s infinite alternate}.js:not(.calm) .fire-on .flames .f2{animation:lick 4.3s ease-in-out -2s infinite alternate}
+/* пламя: тянется снизу до ленты, но выше подписей картин не достаёт (высота языков меньше расстояния до подписи) */
+.pf-fire{--fl:clamp(150px,29svh,240px);position:relative;z-index:1;height:calc(var(--fl) - 90px);margin-top:-2px;pointer-events:none}
+.pf-fire img{position:absolute;left:0;bottom:0;height:var(--fl);width:auto;min-width:100%;max-width:none;object-fit:cover;object-position:left bottom;transform-origin:50% 100%}
+.pf-fire .pf-front{height:calc(var(--fl)*.66)}
+.js:not(.calm) .fire-on .pf-back{animation:lick 4.1s ease-in-out infinite alternate}.js:not(.calm) .fire-on .pf-front{animation:lick 3s ease-in-out -1.4s infinite alternate}
 @keyframes lick{from{transform:scale(1.02,.9) skewX(-2deg)}to{transform:scale(1.04,1.04) skewX(2deg)}}
 
 /* ===== ВОДА: светлее наверху, глубже внизу; каждая картина отражается */
